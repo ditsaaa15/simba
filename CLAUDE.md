@@ -1,0 +1,78 @@
+# CLAUDE.md — Proyek SIMBA (LMS)
+
+Konteks untuk Claude/pengembang. Perbarui bagian "Status tahap" setiap selesai satu tahap.
+
+## Tujuan
+Frontend React dan backend Laravel benar-benar tersambung, lalu di-deploy sebagai SATU service di Railway:
+Laravel menyajikan API `/api/v1` sekaligus build frontend. Satu domain, tanpa Vercel, tanpa CORS lintas domain.
+
+## Struktur
+- `frontend-react-lms-simba/` — frontend utama (React 19 + Vite + Tailwind 4 + React Router 7). Semua `src/services/*.js` masih MOCK (`db.js`). Transport API ada di `src/services/http.js` (`apiRequest`, Sanctum SPA cookie + CSRF), peta endpoint di `src/services/endpoints.js`, base URL dari `VITE_API_BASE_URL`.
+- `backend-laravel-foundation/` — BUKAN proyek Laravel utuh: overlay untuk Laravel 12 (PHP 8.4, PostgreSQL), dipasang `./apply.sh <folder-baru>`. Auth Sanctum mode SPA (cookie + CSRF, tanpa token). Dokumen: `finalisasi-layer/docs/` (API-REFERENCE.md, openapi.yaml, FRONTEND-INTEGRATION.md, ACCESS-MATRIX.md, DEPLOYMENT.md, SETUP.md), `auth-layer/docs/AUTH.md`.
+- `frontend-react-rpl/`, `frontend-ejs-prototype/` — referensi saja. JANGAN diubah, tidak di-deploy.
+
+## Aturan kerja
+- Kerjakan BERTAHAP; selesai satu tahap -> lapor -> tunggu kata "lanjut".
+- Jangan mengklaim "sudah jalan" tanpa bukti hasil perintah. Sebut jelas bagian yang tidak teruji.
+- Jangan menimpa file diam-diam; sebutkan file yang diubah.
+- Jangan ubah tampilan/desain UI. Halaman hanya mengimpor dari `src/services`.
+- Rahasia (APP_KEY, password DB) tidak di kode atau `VITE_*`; semua lewat env. `.env` tidak di-commit.
+- Mode mock dipertahankan lewat env (`VITE_USE_MOCK=true`) untuk vitest dan demo.
+
+## Setup backend lokal
+```bash
+cd backend-laravel-foundation && ./apply.sh ../simba-backend     # perlu composer + PHP 8.4 + ext pgsql
+cd ../simba-backend
+# .env: DB_USERNAME / DB_PASSWORD; buat DB kosong: lms_simba dan lms_simba_test
+php artisan migrate
+php artisan test          # memakai lms_simba_test
+```
+
+Catatan bug lengkap: lihat `bug.md`. Build frontend ke Laravel: `scripts/build-frontend.sh ../simba-backend`.
+
+## Status tahap
+### Tahap 1 — Backend lokal: SELESAI SEBAGIAN (lihat angka jujur di bawah)
+Lingkungan uji: PHP 8.3.6 (BUKAN 8.4), PostgreSQL 16, Laravel 12.71.0, PHPUnit 11.5.57. Packagist tidak terjangkau,
+jadi Laravel dipasang lewat workaround manual dari GitHub (tidak relevan untuk lokal/Railway).
+- `apply.sh`: berhasil. `php artisan migrate`: 19 migrasi lulus.
+- `php artisan test` awal: 88 gagal / 511 lulus. Setelah perbaikan di bawah: **12 gagal / 587 lulus** (4256 assertion).
+
+Perubahan (semua juga diterapkan di sumber overlay):
+1. `additions/bootstrap/app.php` — `SubstituteBindings` berjalan sebelum `akun.aktif`/`role`, sehingga ID tak ada memberi 404 sebelum 401/403 (membocorkan keberadaan data). Ditambah `prependToPriorityList` agar `EnsureAkunAktif` lalu `EnsureRole` berjalan lebih dulu. Juga `AssignRequestId` dijadikan middleware global agar 404 route tak dikenal punya `request_id`.
+2. `PenyimpananMateri.php`, `PenyimpananTugas.php`, `PenyimpananBerkas.php` — `new PenyimpananGagalException(previous: $e)` salah nama parameter (konstruktor memakai `$sebelumnya`) sehingga gagal-simpan berkas jadi 500 dan bukan 503. Bug produksi nyata.
+3. `BuatJadwalRequest.php` — `after:waktu_mulai` memanggil `Carbon::parse()` pada array -> 500; kini aturan itu dilewati bila `waktu_mulai` bukan string (hasil: 422).
+4. `master-layer/tests/Concerns/MasterApi.php` (HANYA tes) — `sebagai()` kini memanggil `Auth::forgetGuards()`. Guard Sanctum menyimpan user antar request dalam satu tes, sehingga pelaku berikutnya "bocor" ke pelaku sebelumnya (82 -> 18 kegagalan). Ini artefak harness tes, bukan bug runtime (tiap request nyata proses baru).
+
+12 tes MASIH gagal (belum diselidiki tuntas; jangan dianggap bug/bukan bug tanpa diperiksa):
+AksesRoleTest (daftar kelas), ConstraintTest (jadwal), AlurUtamaTest (401 vs 201), JadwalApiTest (filter tanggal), PresensiCheckinTest (403 vs 401),
+PresensiKelolaTest (rekap zona waktu), NilaiApiTest (92 vs 92.0), AnggotaKelasTest (200 vs 401), TugasApiTest (offset zona waktu),
+serta 3 kegagalan `UniqueConstraintViolationException` dari factory (acak/flaky, berbeda tiap run).
+Dugaan (belum terbukti): sebagian sisa guard-state sama seperti butir 4, sebagian zona waktu/PHP 8.3, sebagian factory tidak unik.
+
+Perbandingan endpoint (artisan route:list vs openapi.yaml vs endpoints.js):
+- Route nyata: 94 (method+path). OpenAPI: 95. Selisih hanya `GET /sanctum/csrf-cookie` (route bawaan Sanctum, bukan di routes/api.php). Selain itu identik.
+- `endpoints.js` tidak cocok pada: `materials: '/materi'` dan `submissions: '/pengumpulan'` — tidak ada koleksi `GET /materi` maupun `GET /pengumpulan`. Pakai `/mapel/{id}/materi`, `/materi/{id}`, `/pengumpulan/saya`, `/pengumpulan/{id}`.
+- Daftar materi/tugas/kuis/nilai/pengumuman bersifat PER MAPEL (`/mapel/{id}/...`); tugas, kuis, nilai, pengumuman punya juga koleksi datar. Perlu lapisan adaptasi di Tahap 2.
+
+### Tahap 2 — Sambungkan frontend ke API: SELESAI (belum diuji terhadap backend sungguhan)
+Detail lengkap: `docs/TAHAP-2.md` (perubahan per file, pemetaan kontrak, fitur belum didukung, uji manual).
+- Hasil: `npm run verify` lulus — lint 0 error, check:routes OK, **63 tes lulus (12 file)**, build OK. Backend TIDAK dijalankan (tidak ada PHP/PostgreSQL di lingkungan uji).
+- Mode: `VITE_USE_MOCK=true` → data simulasi (demo & vitest); selain itu → API (`src/services/api/*`, dipilih lewat `pick` di `services/mode.js`).
+- Sesi mode API = cookie Sanctum; user/peran dari `GET /auth/me`; 401 → `/login` (`onUnauthorized`).
+- Dev: proxy Vite `/api` & `/sanctum` → Laravel; set `VITE_API_BASE_URL=/api/v1`.
+- Keterbatasan penting: backend tidak punya nama lengkap (UI memakai username/NISN/NIP); fitur tanpa endpoint (pengaturan sekolah, leger, status/sync kuis, profil selain email/sandi, draft, urut materi) menampilkan pesan "belum didukung".
+- Tes lama `roles.test.jsx` sudah gagal sebelum Tahap 2 (race tes); diperbaiki di tes saja.
+- 12 tes backend dari Tahap 1 (lihat `bug.md`) masih terbuka.
+### Tahap 3 — Laravel menyajikan frontend: SELESAI SEBAGIAN (kode siap; tes di dalam Laravel BELUM dijalankan)
+Detail: `docs/TAHAP-3.md`. Packagist diblokir di lingkungan uji → Laravel tidak terpasang, `SpaServingTest` belum dijalankan.
+- Baru: `backend-laravel-foundation/spa-layer/` (SpaController, `config/spa.php`, `routes/web.php` fallback `GET /{any?}`, `tests/Feature/SpaServingTest.php`), `scripts/build-frontend.sh <folder-laravel>`; `apply.sh` +1 baris. `routes/web.php` bawaan Laravel dicadangkan `.bak`.
+- Fallback mengecualikan `api/*`, `sanctum/*`, `storage/*`, `assets/*`, `up`, dotfile, path berekstensi. Tanpa middleware sesi/cookie/CSRF.
+- Terbukti: `npm run verify` lulus (63 tes), build mode API (`/api/v1`) disalin ke `public/` (uji folder tiruan), regex 26 kasus, `php -l`.
+- Berkas privat: disk `local` = `storage/app/private`, di luar `public/`; jangan jalankan `storage:link`. Hanya lewat endpoint API.
+- Build produksi WAJIB: `VITE_USE_MOCK=false VITE_API_BASE_URL=/api/v1` (tanpa itu bundel jatuh ke `http://localhost:8000/api/v1`).
+### Tahap 4 — Deploy Railway (satu service): KODE SIAP, BELUM TERUJI SAMA SEKALI
+Detail: `docs/TAHAP-4.md` (langkah deploy, admin pertama, verifikasi). Tidak ada Docker/Packagist di lingkungan penyusun → image belum pernah dibuild.
+- Baru: `Dockerfile` (Node build → FrankenPHP PHP 8.4 + pdo_pgsql + overlay via apply.sh), `docker/{Caddyfile,php.ini,start.sh}`, `railway.toml`, `railway.env.example`, `.dockerignore`, `deploy-layer/` (`php artisan simba:buat-admin`, tes). `apply.sh` +1 baris.
+- Start: cek env wajib → migrate --force (retry) → config:cache → route:cache → simba:cek-produksi (info) → frankenphp. Port dari `$PORT`. Volume di `/app/storage/app/private`.
+- `TRUSTED_PROXIES=100.64.0.0/10` hanya tebakan terdokumentasi (Railway tidak menjamin); jangan "*". `QUEUE_CONNECTION=sync` (tanpa worker). `SESSION_DOMAIN` kosong.
+- Admin pertama: `simba:buat-admin` (jangan db:seed).

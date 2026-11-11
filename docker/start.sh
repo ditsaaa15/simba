@@ -1,0 +1,31 @@
+#!/bin/sh
+# Start command satu service: cek env wajib -> tunggu DB -> migrate --force -> config:cache -> route:cache -> web server.
+set -eu
+cd /app
+
+for v in APP_KEY APP_URL DB_HOST DB_DATABASE DB_USERNAME DB_PASSWORD; do
+  eval "val=\${$v:-}"
+  [ -n "$val" ] || { echo "FATAL: variabel $v belum diisi (lihat docs/TAHAP-4.md)" >&2; exit 1; }
+done
+
+mkdir -p storage/app/private storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+# Volume Railway di-mount sebagai root; pastikan bisa ditulis.
+chmod -R ug+rwX storage bootstrap/cache 2>/dev/null || true
+
+# Tunggu PostgreSQL siap (maks ~60 dtk), lalu migrate. Gagal migrate = container berhenti (jangan melayani skema setengah jadi).
+i=0
+until php artisan migrate --force --no-interaction; do
+  i=$((i+1))
+  [ "$i" -lt 12 ] || { echo "FATAL: migrate gagal setelah $i percobaan" >&2; exit 1; }
+  echo "migrate gagal; mencoba lagi dalam 5 dtk ($i/12)..." >&2
+  sleep 5
+done
+
+php artisan config:cache --no-interaction
+php artisan route:cache --no-interaction
+
+# Hanya informasi di log (tidak menghentikan start); pemeriksaan resmi dijalankan manual setelah deploy.
+php artisan simba:cek-produksi || echo "PERINGATAN: simba:cek-produksi melaporkan masalah (lihat di atas)" >&2
+
+export PORT="${PORT:-8080}"
+exec frankenphp run --config /etc/caddy/Caddyfile --adapter caddyfile

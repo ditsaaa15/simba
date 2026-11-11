@@ -21,6 +21,12 @@ until php artisan migrate --force --no-interaction; do
   sleep 5
 done
 
+# Admin pertama (opsional): bila ketiga variabel diisi, buat admin. Menolak sendiri bila sudah ada admin.
+if [ -n "${ADMIN_USERNAME:-}" ] && [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
+  php artisan simba:buat-admin --username="$ADMIN_USERNAME" --email="$ADMIN_EMAIL" --no-interaction \
+    || echo "PERINGATAN: simba:buat-admin gagal/ditolak (lihat pesan di atas)" >&2
+fi
+
 php artisan config:cache --no-interaction
 php artisan route:cache --no-interaction
 

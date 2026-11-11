@@ -77,3 +77,5 @@ Detail: `docs/TAHAP-4.md` (langkah deploy, admin pertama, verifikasi). Tidak ada
 - Start: cek env wajib → migrate --force (retry) → config:cache → route:cache → simba:cek-produksi (info) → frankenphp. Port dari `$PORT`. Volume di `/app/storage/app/private`.
 - `TRUSTED_PROXIES=100.64.0.0/10` hanya tebakan terdokumentasi (Railway tidak menjamin); jangan "*". `QUEUE_CONNECTION=sync` (tanpa worker). `SESSION_DOMAIN` kosong.
 - Admin pertama: `simba:buat-admin` (jangan db:seed).
+- Fix deploy #3: `relation personal_access_tokens already exists` — migration hasil `vendor:publish` Sanctum bernama berdasar waktu build (beda tiap build). Diganti `auth-layer/database/migrations/2026_10_20_000003_ensure_personal_access_tokens_table.php` (nama tetap + `hasTable` guard); `apply.sh` menghapus salinan hasil publish.
+- Admin pertama bisa lewat env `ADMIN_USERNAME/ADMIN_EMAIL/ADMIN_PASSWORD` (start.sh memanggil `simba:buat-admin`); HAPUS `ADMIN_PASSWORD` setelah admin terbentuk.

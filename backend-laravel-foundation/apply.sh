@@ -48,6 +48,9 @@ copy_tree "$SRC/deploy-layer"     # Tahap 4: perintah simba:buat-admin (admin pe
 cd "$TARGET"
 [ -f .env ] || cp .env.example .env
 [ -f config/sanctum.php ] || php artisan vendor:publish --provider="Laravel\\Sanctum\\SanctumServiceProvider" --no-interaction
+# Migration token Sanctum hasil publish bernama berdasar waktu publish (berubah tiap build -> "tabel sudah ada").
+# Diganti auth-layer/database/migrations/*_ensure_personal_access_tokens_table.php (nama tetap, idempoten).
+find database/migrations -name '*_create_personal_access_tokens_table.php' -delete
 php artisan key:generate --no-interaction
 echo "Selesai. Isi DB_USERNAME/DB_PASSWORD di .env, buat DUA database kosong: lms_simba dan lms_simba_test.
 Lalu: php artisan migrate && php artisan test   (test memakai lms_simba_test; db:seed hanya untuk DB kosong)

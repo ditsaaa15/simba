@@ -25,7 +25,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Rakit proyek Laravel dari overlay (apply.sh membuat proyek baru lewat composer create-project).
 COPY backend-laravel-foundation/ /overlay/
-RUN chmod +x /overlay/apply.sh && /overlay/apply.sh /app \
+RUN find /app -mindepth 1 -delete \
+ && chmod +x /overlay/apply.sh && /overlay/apply.sh /app \
  && rm -f /app/.env /app/.env.example.bak \
  && composer install --no-dev --optimize-autoloader --no-scripts \
  && php artisan package:discover --ansi

@@ -25,9 +25,14 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Rakit proyek Laravel dari overlay (apply.sh membuat proyek baru lewat composer create-project).
 COPY backend-laravel-foundation/ /overlay/
+# /app dari image dasar tidak kosong (ada public/index.php contoh); composer create-project butuh folder kosong.
+# Proyek dibuat dulu TANPA dev & TANPA script (agar bootstrap/cache tidak memuat paket dev seperti laravel/pail),
+# lalu apply.sh (yang melihat artisan sudah ada, jadi hanya require sanctum + salin overlay).
 RUN find /app -mindepth 1 -delete \
+ && composer create-project laravel/laravel /app "^12.0" --no-dev --no-scripts --no-interaction \
  && chmod +x /overlay/apply.sh && /overlay/apply.sh /app \
- && rm -f /app/.env /app/.env.example.bak \
+ && rm -f /app/.env /app/.env.example.bak /app/database/database.sqlite \
+ && rm -f /app/bootstrap/cache/*.php \
  && composer install --no-dev --optimize-autoloader --no-scripts \
  && php artisan package:discover --ansi
 

@@ -72,6 +72,7 @@ Detail: `docs/TAHAP-3.md`. Packagist diblokir di lingkungan uji → Laravel tida
 - Build produksi WAJIB: `VITE_USE_MOCK=false VITE_API_BASE_URL=/api/v1` (tanpa itu bundel jatuh ke `http://localhost:8000/api/v1`).
 ### Tahap 4 — Deploy Railway (satu service): KODE SIAP, BELUM TERUJI SAMA SEKALI
 Detail: `docs/TAHAP-4.md` (langkah deploy, admin pertama, verifikasi). Tidak ada Docker/Packagist di lingkungan penyusun → image belum pernah dibuild.
+- Fix build #1: `/app` image dasar tidak kosong -> kosongkan dulu. Fix build #2: `Class Laravel\Pail\PailServiceProvider not found` (cache paket dev basi) -> create-project `--no-dev --no-scripts` dulu, hapus `bootstrap/cache/*.php` sebelum `package:discover`.
 - Baru: `Dockerfile` (Node build → FrankenPHP PHP 8.4 + pdo_pgsql + overlay via apply.sh), `docker/{Caddyfile,php.ini,start.sh}`, `railway.toml`, `railway.env.example`, `.dockerignore`, `deploy-layer/` (`php artisan simba:buat-admin`, tes). `apply.sh` +1 baris.
 - Start: cek env wajib → migrate --force (retry) → config:cache → route:cache → simba:cek-produksi (info) → frankenphp. Port dari `$PORT`. Volume di `/app/storage/app/private`.
 - `TRUSTED_PROXIES=100.64.0.0/10` hanya tebakan terdokumentasi (Railway tidak menjamin); jangan "*". `QUEUE_CONNECTION=sync` (tanpa worker). `SESSION_DOMAIN` kosong.

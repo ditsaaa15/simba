@@ -79,3 +79,4 @@ Detail: `docs/TAHAP-4.md` (langkah deploy, admin pertama, verifikasi). Tidak ada
 - Admin pertama: `simba:buat-admin` (jangan db:seed).
 - Fix deploy #3: `relation personal_access_tokens already exists` — migration hasil `vendor:publish` Sanctum bernama berdasar waktu build (beda tiap build). Diganti `auth-layer/database/migrations/2026_10_20_000003_ensure_personal_access_tokens_table.php` (nama tetap + `hasTable` guard); `apply.sh` menghapus salinan hasil publish.
 - Admin pertama bisa lewat env `ADMIN_USERNAME/ADMIN_EMAIL/ADMIN_PASSWORD` (start.sh memanggil `simba:buat-admin`); HAPUS `ADMIN_PASSWORD` setelah admin terbentuk.
+- Data demo opsional: env `SEED_DEMO=true` + `SEED_DEFAULT_PASSWORD` -> start.sh menjalankan `db:seed --force` (seeder dilewati bila pengguna sudah ada). Dockerfile memasang `fakerphp/faker` (BELUM TERUJI). Jangan aktifkan untuk data sungguhan.

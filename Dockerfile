@@ -34,7 +34,6 @@ RUN find /app -mindepth 1 -delete \
  && rm -f /app/.env /app/.env.example.bak /app/database/database.sqlite \
  && rm -f /app/bootstrap/cache/*.php \
  && composer install --no-dev --optimize-autoloader --no-scripts \
- && (composer require fakerphp/faker --update-no-dev --no-scripts --no-interaction || echo 'PERINGATAN: faker tidak terpasang; SEED_DEMO tidak akan jalan') \
  && php artisan package:discover --ansi
 
 # Hasil build frontend -> public/ (index.php, .htaccess, robots.txt tidak disentuh)

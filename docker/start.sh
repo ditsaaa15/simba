@@ -21,16 +21,6 @@ until php artisan migrate --force --no-interaction; do
   sleep 5
 done
 
-# Data demo (opsional, HANYA untuk uji/demo): SEED_DEMO=true + SEED_DEFAULT_PASSWORD (password kuat) -> db:seed.
-# Seeder sendiri dilewati bila tabel pengguna sudah berisi. Hapus SEED_DEMO setelah dipakai.
-if [ "${SEED_DEMO:-}" = "true" ]; then
-  if [ -n "${SEED_DEFAULT_PASSWORD:-}" ]; then
-    php artisan db:seed --force --no-interaction || echo "PERINGATAN: db:seed gagal (lihat pesan di atas)" >&2
-  else
-    echo "PERINGATAN: SEED_DEMO=true diabaikan karena SEED_DEFAULT_PASSWORD kosong" >&2
-  fi
-fi
-
 # Admin pertama (opsional): bila ketiga variabel diisi, buat admin. Menolak sendiri bila sudah ada admin.
 if [ -n "${ADMIN_USERNAME:-}" ] && [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
   php artisan simba:buat-admin --username="$ADMIN_USERNAME" --email="$ADMIN_EMAIL" --no-interaction \

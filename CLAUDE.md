@@ -80,3 +80,9 @@ Detail: `docs/TAHAP-4.md` (langkah deploy, admin pertama, verifikasi). Tidak ada
 - Fix deploy #3: `relation personal_access_tokens already exists` — migration hasil `vendor:publish` Sanctum bernama berdasar waktu build (beda tiap build). Diganti `auth-layer/database/migrations/2026_10_20_000003_ensure_personal_access_tokens_table.php` (nama tetap + `hasTable` guard); `apply.sh` menghapus salinan hasil publish.
 - Admin pertama bisa lewat env `ADMIN_USERNAME/ADMIN_EMAIL/ADMIN_PASSWORD` (start.sh memanggil `simba:buat-admin`); HAPUS `ADMIN_PASSWORD` setelah admin terbentuk.
 - Data demo opsional: env `SEED_DEMO=true` + `SEED_DEFAULT_PASSWORD` -> start.sh menjalankan `db:seed --force` (seeder dilewati bila pengguna sudah ada). Dockerfile memasang `fakerphp/faker` (BELUM TERUJI). Jangan aktifkan untuk data sungguhan.
+
+### Tahap 5 — Samakan tampilan admin dengan desain (mulai dari admin)
+Temuan: guru dibangun dari desain Figma; admin punya desain di `frontend-ejs-prototype/` (10 halaman + CSS), siswa di `frontend-react-rpl/` (13 halaman). Proyek utama baru punya versi generik untuk admin/siswa. Aturan "jangan ubah UI" dicabut untuk admin/siswa atas permintaan pemilik.
+- 5A (SELESAI): menu admin = 10 item prototype (+Pengumuman, Laporan, Pengaturan), `AdminDashboard` mengikuti layout prototype memakai data nyata (pengguna, kelas, jadwal hari ini, pengumuman terbaru), 5 halaman baru (`schedule, materials, assignments, quiz, attendance`) berupa `AdminComingSoon` (tanpa data palsu). Panel Dapodik/SSO/token CBT/backup di prototype TIDAK dibuat (tidak ada backend). `npm run verify` lulus (65 tes), hanya mode mock yang diuji.
+- 5B (BELUM): bangun 5 halaman itu (API admin: jadwal CRUD, materi/tugas/kuis/nilai baca-saja, presensi rekap/koreksi) + restyle Pengguna/Kelas/Mapel/Pengumuman ke desain prototype.
+- 5C (BELUM): siswa dari `frontend-react-rpl`.

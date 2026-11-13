@@ -9,6 +9,7 @@ import StudentAssignmentDetailPage from '../pages/student/StudentAssignmentDetai
 import StudentGradesPage from '../pages/student/StudentGradesPage'
 import StudentSchedulePage from '../pages/student/StudentSchedulePage'
 import StudentAnnouncementsPage from '../pages/student/StudentAnnouncementsPage'
+import StudentAnnouncementDetailPage from '../pages/student/StudentAnnouncementDetailPage'
 import ProtectedRoute from './ProtectedRoute'
 
 export const studentRoutes = {
@@ -26,6 +27,7 @@ export const studentRoutes = {
       { path: 'grades', element: <StudentGradesPage /> },
       { path: 'schedule', element: <StudentSchedulePage /> },
       { path: 'announcements', element: <StudentAnnouncementsPage /> },
+      { path: 'announcements/:id', element: <StudentAnnouncementDetailPage /> },
     ],
   }],
 }

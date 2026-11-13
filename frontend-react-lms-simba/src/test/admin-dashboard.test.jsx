@@ -1,4 +1,4 @@
-// Dashboard admin (desain prototype): render, tab pengguna, menu baru & halaman "sedang dibangun".
+// Dashboard admin (desain prototype): render, tab pengguna, dan halaman menu admin.
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -29,7 +29,8 @@ test('dashboard admin menampilkan kartu statistik, sesi hari ini, pengguna terba
   expect(screen.getByRole('tab', { name: 'Guru' })).toHaveAttribute('aria-selected', 'true')
 }, 20000)
 
-test('menu admin baru membuka halaman "sedang dibangun" (tanpa data palsu)', async () => {
+test('semua menu admin punya halaman sungguhan (bukan lagi sedang dibangun)', async () => {
   go('/admin/attendance')
-  expect(await screen.findByText('Halaman ini sedang dibangun', {}, T)).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Monitoring Presensi' }, T)).toBeInTheDocument()
+  expect(screen.queryByText('Halaman ini sedang dibangun')).not.toBeInTheDocument()
 }, 20000)

@@ -5,7 +5,7 @@ import { apiRequest, fetchAll, resetCsrf, onUnauthorized, ApiError } from '../se
 import { authApi } from '../services/api/authApi'
 import { userApi, classApi } from '../services/api/masterApi'
 import { materialApi, assignmentApi, submissionApi, teacherAssignmentApi } from '../services/api/contentApi'
-import { weekly, scheduleApi } from '../services/api/activityApi'
+import { weekly, scheduleApi, attendanceApi } from '../services/api/activityApi'
 import { invalidateCatalog } from '../services/api/catalog'
 import * as A from '../services/api/adapt'
 
@@ -201,4 +201,83 @@ test('scheduleApi.forStudent memakai /siswa/{id}/jadwal dan memetakan dayIndex 1
   const [s] = await scheduleApi.forStudent(4)
   expect(s).toMatchObject({ classId: 1, subjectName: 'MTK', teacherName: 'bu.ratna', durationMin: 90 })
   expect(s.dayIndex).toBeGreaterThanOrEqual(1); expect(s.dayIndex).toBeLessThanOrEqual(7); expect(s.time).toMatch(/^\d\d:\d\d$/)
+})
+
+// ------------------------------------------------------------ Tahap 5B (admin)
+test('localIso: tanggal+jam lokal → ISO dengan offset zona (backend menolak tanpa offset)', () => {
+  expect(A.localIso('2026-11-16', '07:30')).toMatch(/^2026-11-16T07:30:00[+-]\d\d:\d\d$/)
+  expect(A.localIso('', '07:30')).toBe('')
+  expect(A.localIso('2026-11-16', '')).toBe('')
+})
+
+test('weekDays: tujuh tanggal Senin–Minggu dari tanggal mana pun dalam pekan itu', () => {
+  const w = A.weekDays('2026-11-18') // Rabu
+  expect(w).toHaveLength(7)
+  expect(w[0]).toBe('2026-11-16'); expect(w[6]).toBe('2026-11-22')
+  expect(A.weekDays('2026-11-22')[0]).toBe('2026-11-16') // Minggu masih pekan yang sama
+})
+
+test('mapRekap: hadir = hadir + terlambat; persentase dari total sesi', () => {
+  const r = A.mapRekap({ id_siswa: 4, nisn: '0012345678', username: 'andi', total_sesi: 10, tercatat: 9, belum_tercatat: 1, hadir: 6, terlambat: 2, izin: 1, sakit: 0, alpa: 0 })
+  expect(r).toMatchObject({ studentId: 4, name: 'andi', total: 10, h: 8, late: 2, i: 1, pending: 1, pct: 80 })
+  expect(A.mapRekap({ id_siswa: 5, total_sesi: 0 }).pct).toBe(0)
+})
+
+test('conflictIds: kelas sama atau guru sama yang tumpang tindih; sesi bersebelahan tidak bentrok', () => {
+  const s = (key, classId, teacherId, a, b) => ({ key, classId, teacherId, startsAt: `2026-11-16T${a}:00Z`, endsAt: `2026-11-16T${b}:00Z` })
+  const bad = A.conflictIds([s('a', 1, 1, '07:00', '08:00'), s('b', 2, 1, '07:30', '08:30'), s('c', 1, 2, '08:00', '09:00'), s('d', 3, 3, '07:00', '08:00')])
+  expect([...bad].sort()).toEqual(['a', 'b'])
+})
+
+test('scheduleApi.sessions: rentang dikirim sebagai dari/sampai/id_kelas dan sesi tetap bertanggal (tidak dilipat)', async () => {
+  route('GET', '/jadwal', () => page([
+    { id_jadwal: 1, id_kelas: 1, id_mapel: 4, id_guru: 2, waktu_mulai: '2099-01-05T01:00:00Z', waktu_selesai: '2099-01-05T02:30:00Z', kelas: { nama_kelas: 'X' }, mapel: { nama_mapel: 'MTK' }, guru: { id_pengguna: 2, username: 'bu.ratna' } },
+    { id_jadwal: 2, id_kelas: 1, id_mapel: 4, id_guru: 2, waktu_mulai: '2099-01-12T01:00:00Z', waktu_selesai: '2099-01-12T02:30:00Z', kelas: { nama_kelas: 'X' }, mapel: { nama_mapel: 'MTK' }, guru: { id_pengguna: 2, username: 'bu.ratna' } },
+  ]))
+  const rows = await scheduleApi.sessions({ from: '2099-01-01', to: '2099-01-31', classId: 1 })
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toMatchObject({ key: '1', teacherName: 'bu.ratna' })
+  const url = new URL(calls.find((c) => c.path === '/jadwal').url, 'http://x')
+  expect(url.searchParams.get('dari')).toBe('2099-01-01'); expect(url.searchParams.get('sampai')).toBe('2099-01-31'); expect(url.searchParams.get('id_kelas')).toBe('1')
+})
+
+test('scheduleApi.create/update/remove: body backend (id_kelas, id_mapel, waktu ISO+offset); validasi jam sebelum dikirim', async () => {
+  route('POST', '/jadwal', () => res(201, { data: { id_jadwal: 9, id_kelas: 1, id_mapel: 4, id_guru: 2, waktu_mulai: '2099-01-05T01:00:00Z', waktu_selesai: '2099-01-05T02:00:00Z' } }))
+  await scheduleApi.create({ classId: '1', subjectId: '4', teacherId: '', date: '2099-01-05', start: '08:00', end: '09:00' })
+  const post = JSON.parse(calls.find((c) => c.method === 'POST' && c.path === '/jadwal').init.body)
+  expect(post).toMatchObject({ id_kelas: 1, id_mapel: 4 })
+  expect(post.id_guru).toBeUndefined()
+  expect(post.waktu_mulai).toMatch(/^2099-01-05T08:00:00[+-]\d\d:\d\d$/)
+  const n = calls.length
+  await expect(scheduleApi.create({ classId: 1, subjectId: 4, date: '2099-01-05', start: '09:00', end: '08:00' })).rejects.toMatchObject({ status: 422 })
+  await expect(scheduleApi.create({ classId: 1 })).rejects.toMatchObject({ status: 422 })
+  expect(calls.length).toBe(n) // tidak ada permintaan jaringan untuk input tak valid
+  route('PATCH', '/jadwal/9', () => res(200, { data: { id_jadwal: 9, id_kelas: 1, id_mapel: 4, id_guru: 3, waktu_mulai: '2099-01-05T01:00:00Z', waktu_selesai: '2099-01-05T02:00:00Z' } }))
+  await scheduleApi.update(9, { teacherId: 3 })
+  expect(JSON.parse(calls.find((c) => c.method === 'PATCH').init.body)).toEqual({ id_guru: 3 })
+  route('DELETE', '/jadwal/9', () => res(204, null))
+  expect(await scheduleApi.remove(9)).toBe(true)
+  routes.length = 0 // buang handler lama agar yang berikut dipakai
+  route('POST', '/jadwal', () => res(409, { message: 'Guru sudah mengajar pada jam itu.', code: 'teacher_schedule_conflict' }))
+  await expect(scheduleApi.create({ classId: 1, subjectId: 4, date: '2099-01-05', start: '08:00', end: '09:00' })).rejects.toMatchObject({ status: 409, code: 'teacher_schedule_conflict' })
+})
+
+test('attendanceApi (admin): roster per sesi, koreksi pakai PATCH bila sudah ada presensi, POST bila belum; rekap /rekap/presensi', async () => {
+  route('GET', '/jadwal/7/presensi', () => page([
+    { id_siswa: 4, username: 'andi', nisn: '1', status_kehadiran: 'hadir', presensi: { id_presensi: 55 } },
+    { id_siswa: 5, username: 'budi', nisn: '2', status_kehadiran: 'belum_tercatat', presensi: null },
+  ]))
+  const { records, stats } = await attendanceApi.roster(7)
+  expect(records.map((r) => r.status)).toEqual(['H', 'A']); expect(stats.total).toBe(2)
+  route('PATCH', '/presensi/55', () => res(200, { data: {} }))
+  route('POST', '/jadwal/7/presensi', () => res(201, { data: {} }))
+  await attendanceApi.correct(7, 4, 'S')
+  expect(JSON.parse(calls.find((c) => c.method === 'PATCH' && c.path === '/presensi/55').init.body)).toEqual({ status_kehadiran: 'sakit' })
+  await attendanceApi.correct(7, 5, 'I')
+  expect(JSON.parse(calls.find((c) => c.method === 'POST' && c.path === '/jadwal/7/presensi').init.body)).toEqual({ id_siswa: 5, status_kehadiran: 'izin' })
+  route('GET', '/rekap/presensi', () => page([{ id_siswa: 4, username: 'andi', nisn: '1', total_sesi: 4, tercatat: 4, belum_tercatat: 0, hadir: 3, terlambat: 0, izin: 1, sakit: 0, alpa: 0 }]))
+  const rek = await attendanceApi.rekap({ classId: 1, from: '2026-11-01', to: '2026-11-13' })
+  expect(rek[0]).toMatchObject({ name: 'andi', pct: 75 })
+  const url = new URL(calls.find((c) => c.path === '/rekap/presensi').url, 'http://x')
+  expect(url.searchParams.get('dari')).toBe('2026-11-01'); expect(url.searchParams.get('sampai')).toBe('2026-11-13'); expect(url.searchParams.get('id_kelas')).toBe('1')
 })

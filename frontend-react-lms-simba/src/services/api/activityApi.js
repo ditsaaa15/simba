@@ -22,10 +22,37 @@ export function weekly(rows) {
     .sort((a, b) => a.dayIndex - b.dayIndex || a.time.localeCompare(b.time))
 }
 const sched = async (path) => weekly((await fetchAll(path)).map(A.mapSchedule))
+// Admin: sesi bertanggal apa adanya (tanpa dilipat jadi pola mingguan). Rentang tanggal 'YYYY-MM-DD' (sampai = inklusif).
+const toBody = (d) => {
+  const body = {}
+  if (d.classId) body.id_kelas = Number(d.classId)
+  if (d.subjectId) body.id_mapel = Number(d.subjectId)
+  if (d.teacherId) body.id_guru = Number(d.teacherId)
+  if (d.date && d.start) body.waktu_mulai = A.localIso(d.date, d.start)
+  if (d.date && d.end) body.waktu_selesai = A.localIso(d.date, d.end)
+  return body
+}
 export const scheduleApi = {
   list: () => sched('/jadwal'),
   forStudent: (uid) => sched(`/siswa/${uid}/jadwal`),
   forTeacher: (uid) => sched(`/guru/${uid}/jadwal`),
+  async sessions({ from, to, classId } = {}) {
+    const rows = await fetchAll('/jadwal', { dari: from, sampai: to, id_kelas: classId })
+    return rows.map(A.mapSchedule).map((x) => ({ ...x, key: String(x.id), date: A.dayKey(x.startsAt) })).sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt)))
+  },
+  async create(d) {
+    if (!d.classId || !d.subjectId) throw invalid('Kelas dan mata pelajaran wajib dipilih.')
+    if (!d.date || !d.start || !d.end) throw invalid('Tanggal, jam mulai, dan jam selesai wajib diisi.')
+    if (d.end <= d.start) throw invalid('Jam selesai harus setelah jam mulai.')
+    const r = A.mapSchedule(A.item(await apiRequest('/jadwal', { method: 'POST', body: toBody(d) })))
+    invalidateCatalog(); return r
+  },
+  async update(id, d) {
+    if (d.start && d.end && d.end <= d.start) throw invalid('Jam selesai harus setelah jam mulai.')
+    const r = A.mapSchedule(A.item(await apiRequest(`/jadwal/${id}`, { method: 'PATCH', body: toBody(d) })))
+    invalidateCatalog(); return r
+  },
+  async remove(id) { await apiRequest(`/jadwal/${id}`, { method: 'DELETE' }); invalidateCatalog(); return true },
 }
 
 // ---------------------------------------------------------------- Pengumuman
@@ -118,6 +145,15 @@ async function currentSession() {
 }
 const requireSession = async () => { const s = await currentSession(); if (!s) throw new ApiError('Tidak ada sesi mengajar hari ini.', { status: 404, code: 'tidak_ada_sesi' }); return s }
 
+async function writeStatus(scheduleId, studentId, status) {
+  const roster = (await fetchAll(`/jadwal/${scheduleId}/presensi`)).find((r) => Number(r.id_siswa) === Number(studentId))
+  if (!roster) throw new ApiError('Siswa tidak ditemukan.', { status: 404 })
+  const body = { status_kehadiran: A.ATT_OUT[status] }
+  if (roster.presensi) await apiRequest(`/presensi/${roster.presensi.id_presensi}`, { method: 'PATCH', body })
+  else await apiRequest(`/jadwal/${scheduleId}/presensi`, { method: 'POST', body: { id_siswa: Number(studentId), ...body } })
+  return true
+}
+
 export const attendanceApi = {
   async get() {
     const s = await currentSession()
@@ -129,12 +165,16 @@ export const attendanceApi = {
   },
   async setStatus(studentId, status) {
     const s = await requireSession()
-    const roster = (await fetchAll(`/jadwal/${s.id}/presensi`)).find((r) => Number(r.id_siswa) === Number(studentId))
-    if (!roster) throw new ApiError('Siswa tidak ditemukan.', { status: 404 })
-    const body = { status_kehadiran: A.ATT_OUT[status] }
-    if (roster.presensi) await apiRequest(`/presensi/${roster.presensi.id_presensi}`, { method: 'PATCH', body })
-    else await apiRequest(`/jadwal/${s.id}/presensi`, { method: 'POST', body: { id_siswa: Number(studentId), ...body } })
-    return true
+    return writeStatus(s.id, studentId, status)
+  },
+  // Admin: roster & koreksi untuk sesi mana pun, serta rekap per siswa (GET /rekap/presensi).
+  async roster(scheduleId) {
+    const records = (await fetchAll(`/jadwal/${scheduleId}/presensi`)).map(A.mapRosterRow)
+    return { records, stats: A.statsOfRows(records) }
+  },
+  correct: (scheduleId, studentId, status) => writeStatus(scheduleId, studentId, status),
+  async rekap({ classId, from, to } = {}) {
+    return (await fetchAll('/rekap/presensi', { id_kelas: classId, dari: from, sampai: to })).map(A.mapRekap)
   },
   setNote: nope('Catatan presensi'),
   async markAllPresent() {

@@ -29,7 +29,7 @@ function seed() {
     schedules: copy(a.schedules),
     announcements: copy(a.announcements),
     settings: { ...a.settings },
-    nextId: { users: 7, classes: 4, subjects: 4, materials: 9, assignments: 3, submissions: 4, announcements: 5 },
+    nextId: { users: 7, classes: 4, subjects: 4, materials: 9, assignments: 3, submissions: 4, announcements: 5, schedules: 6 },
   }
 }
 

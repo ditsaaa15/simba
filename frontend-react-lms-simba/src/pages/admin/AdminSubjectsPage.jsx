@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
-import { Plus } from 'lucide-react'
-import PageHeader from '../../components/common/PageHeader'
+import { Plus, BookOpen, CircleCheck, Archive, UserRound } from 'lucide-react'
+import AdminHead from '../../components/admin/AdminHead'
+import AdminStat, { StatGrid, Pill } from '../../components/admin/AdminStat'
 import StatusBadge from '../../components/common/StatusBadge'
 import AsyncBoundary from '../../components/common/AsyncBoundary'
 import DataTable from '../../components/tables/DataTable'
@@ -28,7 +29,7 @@ export default function AdminSubjectsPage() {
 
   return (
     <>
-      <PageHeader title="Mata Pelajaran" description="Daftar mapel dan guru pengampu." breadcrumbs={[{ label: 'Beranda', to: '/admin/dashboard' }, { label: 'Mata Pelajaran' }]}
+      <AdminHead group="Master Data" title="Mata Pelajaran & Kurikulum" description="Daftar mata pelajaran dan guru pengampu."
         actions={<button className="btn-primary" onClick={() => setForm('new')}><Plus size={16} /> Tambah mapel</button>} />
       <AsyncBoundary state={state}>
         {([subjects, users]) => {
@@ -39,7 +40,9 @@ export default function AdminSubjectsPage() {
             { name: 'teacherId', label: 'Guru pengampu', type: 'select', options: teachers, required: true },
           ]
           const columns = [
-            { key: 'code', header: 'Kode' }, { key: 'name', header: 'Mapel' }, { key: 'teacherName', header: 'Guru pengampu' }, { key: 'classCount', header: 'Jumlah kelas' },
+            { key: 'code', header: 'Kode', render: (r) => <Pill>{r.code}</Pill> },
+            { key: 'name', header: 'Mapel', render: (r) => <span className="font-semibold text-slate-900">{r.name}</span> },
+            { key: 'teacherName', header: 'Guru pengampu' }, { key: 'classCount', header: 'Jumlah kelas' },
             { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
             { key: 'act', header: '', render: (r) => (
               <span className="flex gap-3 whitespace-nowrap">
@@ -48,9 +51,16 @@ export default function AdminSubjectsPage() {
               </span>
             ) },
           ]
+          const active = subjects.filter((s) => s.status === 'active')
           return (
             <>
-              <DataTable columns={columns} rows={subjects} searchKeys={searchKeys} searchPlaceholder="Cari mapel, kode, guru" />
+              <StatGrid>
+                <AdminStat label="Total mapel" value={subjects.length} unit="Mapel" icon={BookOpen} foot="Terdaftar di kurikulum" />
+                <AdminStat label="Mapel aktif" value={active.length} unit="Mapel" icon={CircleCheck} foot="Bisa dijadwalkan" />
+                <AdminStat label="Diarsipkan" value={subjects.length - active.length} unit="Mapel" icon={Archive} tone="gray" />
+                <AdminStat label="Guru pengampu" value={new Set(active.map((s) => s.teacherId)).size} unit="Guru" icon={UserRound} foot="Mengampu mapel aktif" />
+              </StatGrid>
+              <DataTable variant="admin" columns={columns} rows={subjects} pageSize={8} searchKeys={searchKeys} searchPlaceholder="Cari mapel, kode, guru" />
               {form && <FormModal key={form === 'new' ? 'new' : form.id} open title={form === 'new' ? 'Tambah mapel' : 'Ubah mapel'} fields={fields} initial={form === 'new' ? {} : form} onSubmit={save} onClose={() => setForm(null)} />}
             </>
           )

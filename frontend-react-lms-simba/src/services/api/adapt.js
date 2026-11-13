@@ -180,3 +180,43 @@ export const mapQuiz = (k, rel = {}) => {
     done, total: done, avg: null, syncedAt: null, audience: k.mapel?.nama_mapel,
   }
 }
+
+// ---- Helper 5B: tanggal lokal, jadwal admin, rekap presensi ------------------------------------
+// 'YYYY-MM-DD' lokal dari Date/ISO (zona peramban).
+export const dayKey = (v = new Date()) => { const d = v instanceof Date ? v : new Date(v); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` }
+// Tanggal + jam lokal → ISO-8601 DENGAN offset zona (backend menolak waktu tanpa offset), mis. 2026-11-16T07:30:00+07:00.
+export const localIso = (date, time) => {
+  const d = new Date(`${date}T${time}:00`)
+  if (!date || !time || Number.isNaN(d.getTime())) return ''
+  const off = -d.getTimezoneOffset(), a = Math.abs(off)
+  return `${date}T${time}:00${off >= 0 ? '+' : '-'}${p2(Math.floor(a / 60))}:${p2(a % 60)}`
+}
+// Senin dari pekan yang memuat tanggal itu; kembalikan 7 tanggal (Senin…Minggu) sebagai 'YYYY-MM-DD'.
+export const weekDays = (v = new Date()) => {
+  const d = new Date(v instanceof Date ? v : `${v}T00:00:00`)
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+  return Array.from({ length: 7 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return dayKey(x) })
+}
+// Rekap kehadiran per siswa (GET /rekap/presensi). "Hadir" = hadir + terlambat.
+export const mapRekap = (r, i = 0) => {
+  const total = Number(r.total_sesi ?? 0), h = Number(r.hadir ?? 0) + Number(r.terlambat ?? 0)
+  return {
+    id: num(r.id_siswa), no: i + 1, studentId: num(r.id_siswa), name: r.username || r.nisn || `Siswa ${r.id_siswa}`, nisn: r.nisn ?? '-',
+    total, recorded: Number(r.tercatat ?? 0), pending: Number(r.belum_tercatat ?? 0), h, late: Number(r.terlambat ?? 0),
+    i: Number(r.izin ?? 0), s: Number(r.sakit ?? 0), a: Number(r.alpa ?? 0), pct: total ? Math.round((h / total) * 1000) / 10 : 0,
+  }
+}
+// Sesi yang jam-nya saling tumpang tindih untuk kelas yang sama ATAU guru yang sama (hanya untuk penanda tampilan;
+// penolakan sesungguhnya dilakukan backend). Mengembalikan Set id sesi yang bentrok.
+export const conflictIds = (sessions) => {
+  const out = new Set()
+  const t = (x) => new Date(x.startsAt).getTime()
+  const e = (x) => new Date(x.endsAt).getTime()
+  for (let i = 0; i < sessions.length; i++) for (let j = i + 1; j < sessions.length; j++) {
+    const a = sessions[i], b = sessions[j]
+    if (!(t(a) < e(b) && t(b) < e(a))) continue
+    if ((a.classId && a.classId === b.classId) || (a.teacherId && a.teacherId === b.teacherId)) { out.add(a.key ?? a.id); out.add(b.key ?? b.id) }
+  }
+  return out
+}

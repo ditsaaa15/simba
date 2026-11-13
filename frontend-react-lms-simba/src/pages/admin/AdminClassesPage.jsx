@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
-import { Plus } from 'lucide-react'
-import PageHeader from '../../components/common/PageHeader'
+import { Plus, School, CircleCheck, Archive, GraduationCap } from 'lucide-react'
+import AdminHead from '../../components/admin/AdminHead'
+import AdminStat, { StatGrid, Pill } from '../../components/admin/AdminStat'
 import StatusBadge from '../../components/common/StatusBadge'
 import AsyncBoundary from '../../components/common/AsyncBoundary'
 import DataTable from '../../components/tables/DataTable'
@@ -28,7 +29,7 @@ export default function AdminClassesPage() {
 
   return (
     <>
-      <PageHeader title="Kelas" description="Rombongan belajar dan wali kelas." breadcrumbs={[{ label: 'Beranda', to: '/admin/dashboard' }, { label: 'Kelas' }]}
+      <AdminHead group="Master Data" title="Kelas & Rombel" description="Rombongan belajar, wali kelas, dan mata pelajaran yang diajarkan."
         actions={<button className="btn-primary" onClick={() => setForm('new')}><Plus size={16} /> Tambah kelas</button>} />
       <AsyncBoundary state={state}>
         {([classes, users]) => {
@@ -39,8 +40,9 @@ export default function AdminClassesPage() {
             ...(serviceMode.mock ? [{ name: 'size', label: 'Jumlah siswa', type: 'number', required: true }] : []), // backend menghitung jumlah siswa dari keanggotaan kelas
           ]
           const columns = [
-            { key: 'name', header: 'Kelas' }, { key: 'homeroom', header: 'Wali kelas' }, { key: 'size', header: 'Jumlah siswa' },
-            { key: 'subjects', header: 'Mapel', render: (r) => r.subjects.join(', ') || '-' },
+            { key: 'name', header: 'Kelas', render: (r) => <span className="font-semibold text-slate-900">{r.name}</span> },
+            { key: 'homeroom', header: 'Wali kelas' }, { key: 'size', header: 'Jumlah siswa' },
+            { key: 'subjects', header: 'Mapel', render: (r) => (r.subjects.length ? <span className="flex flex-wrap gap-1">{r.subjects.map((s) => <Pill key={s}>{s}</Pill>)}</span> : '-') },
             { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
             { key: 'act', header: '', render: (r) => (
               <span className="flex gap-3 whitespace-nowrap">
@@ -49,9 +51,16 @@ export default function AdminClassesPage() {
               </span>
             ) },
           ]
+          const active = classes.filter((c) => c.status === 'active')
           return (
             <>
-              <DataTable columns={columns} rows={classes} searchKeys={searchKeys} searchPlaceholder="Cari kelas atau wali" />
+              <StatGrid>
+                <AdminStat label="Total rombel" value={classes.length} unit="Kelas" icon={School} foot="Terdaftar di sistem" />
+                <AdminStat label="Rombel aktif" value={active.length} unit="Kelas" icon={CircleCheck} foot="Dipakai pada tahun ajaran berjalan" />
+                <AdminStat label="Diarsipkan" value={classes.length - active.length} unit="Kelas" icon={Archive} tone="gray" foot="Tidak muncul di pilihan jadwal" />
+                <AdminStat label="Siswa terdaftar" value={active.reduce((s, c) => s + (c.size ?? 0), 0)} unit="Siswa" icon={GraduationCap} foot="Jumlah pada rombel aktif" />
+              </StatGrid>
+              <DataTable variant="admin" columns={columns} rows={classes} pageSize={8} searchKeys={searchKeys} searchPlaceholder="Cari kelas atau wali" />
               {form && <FormModal key={form === 'new' ? 'new' : form.id} open title={form === 'new' ? 'Tambah kelas' : 'Ubah kelas'} fields={fields} initial={form === 'new' ? { size: 30 } : form} onSubmit={save} onClose={() => setForm(null)} />}
             </>
           )

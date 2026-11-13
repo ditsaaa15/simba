@@ -30,6 +30,20 @@ const mockAttendanceService = {
     return todo.length
   }),
   setOpen: (open) => request(() => { attendance.open = open; return open }),
+  // Admin (demo): satu roster bersama; backend sungguhan menyediakan roster per sesi.
+  roster: () => request(() => ({ records: attendance.records, stats: statsOf(attendance.records) })),
+  correct: (_scheduleId, id, status) => request(() => {
+    const r = attendance.records.find((x) => x.studentId === Number(id))
+    if (!r) throw new Error('Siswa tidak ditemukan.')
+    r.status = status
+    if (status === 'H') { if (!r.time) { r.time = nowTime(); r.method = { kind: 'manual', label: 'Dikoreksi admin' } } }
+    else { r.time = null; r.method = { kind: 'note', label: 'Dikoreksi admin' } }
+    return true
+  }),
+  rekap: () => request(() => attendance.records.map((r, i) => ({
+    id: r.studentId, no: i + 1, studentId: r.studentId, name: r.name, nisn: r.nisn, total: 1, recorded: 1, pending: 0,
+    h: r.status === 'H' ? 1 : 0, late: 0, i: r.status === 'I' ? 1 : 0, s: r.status === 'S' ? 1 : 0, a: r.status === 'A' ? 1 : 0, pct: r.status === 'H' ? 100 : 0,
+  }))),
 }
 
 // Mode ditentukan VITE_USE_MOCK: mock = data simulasi (demo/vitest), selain itu = API Laravel (services/api).

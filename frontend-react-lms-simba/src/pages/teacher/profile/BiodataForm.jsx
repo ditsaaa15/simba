@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BadgeCheck, Fingerprint, FlaskConical, Mail, Phone, MapPin, IdCard, Hash, Loader2, CheckCircle2 } from 'lucide-react'
+import { Fingerprint, FlaskConical, Mail, Phone, MapPin, IdCard, Hash, Loader2, CheckCircle2 } from 'lucide-react'
 
 const PHONE = /^(\+62|62|0)8\d{7,11}$/
 const EMAIL = /^\S+@\S+\.\S+$/

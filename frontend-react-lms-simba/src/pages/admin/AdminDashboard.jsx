@@ -8,7 +8,6 @@ import Modal from '../../components/common/Modal'
 import EmptyState from '../../components/common/EmptyState'
 import TopBar from '../../components/layout/TopBar'
 import { useAsync } from '../../hooks/useAsync'
-import { useAuth } from '../../contexts/AuthContext'
 import { userService, classService, subjectService, announcementService, scheduleService } from '../../services'
 import { roleLabel, formatDate } from '../../utils/format'
 
@@ -51,7 +50,7 @@ function Sessions({ sessions }) {
               <tr key={s.id} className="odd:bg-white even:bg-slate-50/60">
                 <td className="px-3 py-3"><p className="font-semibold">{s.className}</p><p className="text-xs text-slate-500">{s.subjectName}</p></td>
                 <td className="px-3 py-3 font-medium">{s.teacherName}</td>
-                <td className="px-3 py-3"><span className="rounded-md bg-slate-100 px-2.5 py-1.5 text-xs">{s.time} - {s.endTime ?? '…'}</span></td>
+                <td className="px-3 py-3"><span className="rounded-md bg-slate-100 px-2.5 py-1.5 text-xs">{s.endTime ? `${s.time} - ${s.endTime}` : s.time}</span></td>
               </tr>))}</tbody>
           </table>
         </div>
@@ -108,7 +107,6 @@ const actions = [
 ]
 
 export default function AdminDashboard() {
-  const { user } = useAuth()
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(null)
   const load = useCallback(() => Promise.all([userService.list(), classService.list(), subjectService.list(), announcementService.list(), scheduleService.list()]), [])
@@ -119,13 +117,13 @@ export default function AdminDashboard() {
   const sessions = schedules.filter((s) => s.dayIndex === todayIndex())
   return (
     <div className="space-y-6">
-      <TopBar query={query} onQuery={setQuery} placeholder="Cari pengguna..." name={user.name} subtitle={roleLabel[user.role]} />
+      <TopBar query={query} onQuery={setQuery} placeholder="Cari pengguna..." />
       <div>
         <p className="mb-1 text-sm text-slate-500">SIMBA Admin › <span className="font-semibold text-brand-700">Master Control</span></p>
         <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">Kontrol Administrator</h1>
       </div>
       <Stats users={users} classes={classes} sessions={sessions} />
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2"><Sessions sessions={sessions} /><QuickUsers users={users} query={query} onDetail={setSelected} /><LatestAnnouncement item={announcements[0]} /></div>
         <div className="space-y-6">
           <section className="panel">

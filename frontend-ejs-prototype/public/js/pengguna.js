@@ -1,77 +1,32 @@
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const rows = $$('#userBody tr[data-tipe]');
-let tabAktif = 'semua';
-
-// Filter tabel: tab peran + pencarian + status + jenjang
-function terapkanFilter() {
-  const q = $('#cari').value.trim().toLowerCase();
-  const status = $('#fStatus').value;
-  const jenjang = $('#fRombel').value;
-  let tampil = 0;
-  rows.forEach(tr => {
-    const cocok =
-      (tabAktif === 'semua' || tr.dataset.tipe === tabAktif) &&
-      (!status || tr.dataset.status === status) &&
-      (!jenjang || new RegExp('\\b' + jenjang + '\\b').test(tr.dataset.kelas)) &&
-      (!q || tr.textContent.toLowerCase().includes(q));
-    tr.hidden = !cocok;
-    if (cocok) tampil++;
-  });
-  $('#kosong').hidden = tampil > 0;
-}
-$$('#roleTabs .tab').forEach(t => t.addEventListener('click', () => {
-  $$('#roleTabs .tab').forEach(x => x.classList.remove('is-active'));
-  t.classList.add('is-active');
-  tabAktif = t.dataset.filter;
-  terapkanFilter();
-}));
-['#cari', '#fStatus', '#fRombel'].forEach(s => $(s).addEventListener('input', terapkanFilter));
-
-// Pilih semua baris yang terlihat
-$('#cekSemua').addEventListener('change', e =>
-  rows.filter(r => !r.hidden).forEach(r => ($('.cek', r).checked = e.target.checked)));
-
-// Tombol "Tambah Pengguna Baru" -> scroll ke formulir
-$('#btnTambah').addEventListener('click', () => {
-  $('#formulir').scrollIntoView({ behavior: 'smooth' });
-  $('#formAkun [name=nama]').focus({ preventScroll: true });
-});
-
-// Validasi formulir (tampilan). Pengiriman asli diurus backend.
-$('#formAkun').addEventListener('submit', e => {
-  e.preventDefault();
-  const f = e.target, msg = $('#formMsg');
-  const nomor = f.nomor.value.trim();
-  const siswa = f.peran.value === 'Siswa';
-  const errors = [];
-  if (!f.nama.value.trim()) errors.push(['nama', 'Nama lengkap wajib diisi.']);
-  if (!/^\d+$/.test(nomor) || nomor.length !== (siswa ? 10 : 18))
-    errors.push(['nomor', siswa ? 'NISN harus 10 digit angka.' : 'NIP harus 18 digit angka.']);
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.surel.value)) errors.push(['surel', 'Format surel belum benar.']);
-  $$('input', f).forEach(i => i.classList.remove('invalid'));
-  msg.hidden = false;
-  if (errors.length) {
-    errors.forEach(([n]) => f[n].classList.add('invalid'));
-    msg.className = 'form-msg'; msg.textContent = errors[0][1];
-    return;
-  }
-  msg.className = 'form-msg ok';
-  msg.textContent = 'Data valid. Tinggal disambungkan ke API backend.';
-  // TODO: fetch('/api/pengguna', { method: 'POST', body: new FormData(f) })
-});
-
-// Unggah CSV: klik atau drag & drop
-const drop = $('#drop'), input = $('#csvFile');
-function pilihFile(file) {
-  if (!file) return;
-  const salah = !file.name.toLowerCase().endsWith('.csv') ? 'Hanya file .csv yang diterima.'
-    : file.size > 15 * 1024 * 1024 ? 'Ukuran file melebihi 15MB.' : '';
-  $('#dropTitle').textContent = salah ? 'File ditolak' : file.name;
-  $('#dropSub').textContent = salah || `${(file.size / 1024).toFixed(1)} KB siap diunggah`;
-  // TODO: kirim file ke backend
-}
-input.addEventListener('change', () => pilihFile(input.files[0]));
-['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
-['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
-drop.addEventListener('drop', e => pilihFile(e.dataTransfer.files[0]));
+var D=[
+['USR-G-8201','SR','Ibu Siti Rahmawati, S.Pd.','Tenaga Pendidik Tetap','19820412 200501 2 004','NIP NASIONAL','siti.rahmawati@sman1.sch.id','Guru Pengampu','Wali Kelas XII MIPA 1 (Biologi)','XII'],
+['USR-S-0678','RA','Raditya Arya Pratama','Peserta Didik Aktif','0064829104','NISN KEMENDIKBUD','raditya.pratama@siswa.sman1.sch.id','Siswa','XII MIPA 1 (No. Absen 28)','XII'],
+['USR-A-8901','BS','Drs. Bambang Sutrisno, M.Pd.','Pimpinan Satdik','19740520 199903 1 002','NIP NASIONAL','bambang.sutrisno@sman1.sch.id','Admin IT / TU','Kepala TU & Kurikulum',''],
+['USR-G-7405','HK','Hendra Kusuma, M.Si.','Tenaga Pendidik Tetap','19800815 200604 1 008','NIP NASIONAL','hendra.k@sman1.sch.id','Guru Pengampu','Wali Kelas XII MIPA 2 (Fisika)','XII'],
+['USR-S-0689','CA','Clarissa Aurelia Putri','Peserta Didik Aktif','0067784310','NISN KEMENDIKBUD','clarissa.l@siswa.sman1.sch.id','Siswa','XII MIPA 1 (No. Absen 04)','XII'],
+['USR-S-0702','DF','Dimas Fajar Nugroho','Peserta Didik Aktif','0071982121','NISN KEMENDIKBUD','dimas.nugroho@siswa.sman1.sch.id','Siswa','XI IPS 2 (No. Absen 11)','XI'],
+['USR-G-7410','RP','Dra. Ratna Purwanti','Tenaga Pendidik Tetap','19740510 199903 2 001','NIP NASIONAL','ratna.p@sman1.sch.id','Guru Pengampu','Guru Matematika Kelas X','X'],
+['USR-S-0715','AR','Ahmad Rizky Pratama','Peserta Didik Aktif','0079321188','NISN KEMENDIKBUD','ahmad.rizky@siswa.sman1.sch.id','Siswa','X-2 (No. Absen 02)','X'],
+['USR-T-9120','BA','Budi Anugrah, A.Md.','Staf Laboratorium','19890203 201402 1 001','NIP NASIONAL','budi.anugrah@sman1.sch.id','Staf TU','Lab Komputer CBT',''],
+['USR-G-7422','HW','Pak Hendra Wijaya, S.Sos.','Tenaga Pendidik Tetap','19780915 200312 1 002','NIP NASIONAL','hendra.w@sman1.sch.id','Guru Pengampu','Guru Sosiologi Kelas XI','XI']];
+var f='all',pg=1,N=5,tb=document.getElementById('tb'),qi=document.getElementById('q'),sel=document.getElementById('sel'),tt;
+function toast(m){var e=document.getElementById('toast');e.textContent=m;e.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){e.classList.remove('show')},1800)}
+function cls(r){return r==='Admin IT / TU'?'a':r==='Siswa'?'s':''}
+function rows(){var q=qi.value.trim().toLowerCase(),j=sel.value;
+ return D.filter(function(u){var tabOk=f==='all'||(f==='Staf TU'?(u[7]==='Staf TU'||u[7]==='Admin IT / TU'):u[7]===f);
+  return tabOk&&(!j||u[9]===j)&&(!q||(u[2]+u[4]+u[6]).toLowerCase().indexOf(q)>-1)})}
+function render(){var r=rows(),pages=Math.max(1,Math.ceil(r.length/N));if(pg>pages)pg=pages;
+ var s=r.slice((pg-1)*N,pg*N);
+ tb.innerHTML=s.length?s.map(function(u){return '<tr><td><input type="checkbox" class="ck" aria-label="Pilih '+u[2]+'"></td><td class="mono">'+u[0]+'</td><td><div class="nm"><span class="pa'+(u[7]==='Siswa'?' s':'')+'">'+u[1]+'</span><div><b>'+u[2]+'</b><small>'+u[3]+'</small></div></div></td><td class="idn">'+u[4]+'<small>'+u[5]+'</small></td><td class="mono">'+u[6]+'</td><td><span class="rl '+cls(u[7])+'">'+u[7].replace('Guru Pengampu','Guru<br>Pengampu').replace('Admin IT / TU','Admin IT /<br>TU')+'</span></td><td class="ks">'+u[8]+'</td></tr>'}).join(''):'<tr><td colspan="7" class="empty">Pengguna tidak ditemukan</td></tr>';
+ document.getElementById('all').checked=false;
+ document.getElementById('info').textContent=r.length?'Menampilkan '+((pg-1)*N+1)+'-'+Math.min(pg*N,r.length)+' dari '+r.length+' pengguna (data contoh)':'Tidak ada data';
+ var h='<button '+(pg===1?'disabled':'')+' data-p="'+(pg-1)+'" aria-label="Sebelumnya">‹</button>';
+ for(var i=1;i<=pages;i++)h+='<button class="'+(i===pg?'on':'')+'" data-p="'+i+'">'+i+'</button>';
+ h+='<button '+(pg===pages?'disabled':'')+' data-p="'+(pg+1)+'" aria-label="Berikutnya">›</button>';
+ document.getElementById('pn').innerHTML=h}
+document.getElementById('tabs').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;f=b.dataset.f;pg=1;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});render()});
+document.getElementById('pn').addEventListener('click',function(e){var b=e.target.closest('button');if(!b||b.disabled)return;pg=+b.dataset.p;render()});
+document.getElementById('all').addEventListener('change',function(){var c=this.checked;document.querySelectorAll('.ck').forEach(function(x){x.checked=c})});
+qi.addEventListener('input',function(){pg=1;render()});sel.addEventListener('change',function(){pg=1;render()});
+document.addEventListener('click',function(e){var t=e.target.closest('[data-t]');if(t){e.preventDefault();toast(t.dataset.t+' (pratinjau)')}});
+render();

@@ -100,3 +100,9 @@ Temuan: guru dibangun dari desain Figma; admin punya desain di `frontend-ejs-pro
   - Perbaikan kecil: Minggu kini dihitung sebagai hari 7 (kode lama membandingkan `getDay()` = 0 dengan `dayIndex` 1-7 sehingga "hari ini" salah di hari Minggu).
   - Tidak dibuat karena backend/mock belum punya: progres "materi dipelajari" + tombol tandai, kategori/status kelas, notifikasi + lonceng, status dibaca/belum dibaca pengumuman, aktivitas terbaru, halaman profil siswa (layanan profil mock masih milik guru; backend hanya email + kata sandi), navigasi jadwal per tanggal, nilai maksimum per tugas (diasumsikan 0-100 seperti validasi backend).
   - Dipertahankan beda dari prototype RPL: path tetap `/student/assignments` dan `/student/subjects` (RPL: `/tasks`, `/classes`); pengumpulan tugas tanpa dialog konfirmasi agar alur dan tes lama tetap sama.
+
+### Tahap 6 — Penggabungan 3 zip & perapian (SELESAI; tidak ada tes npm yang dijalankan)
+- Penggabungan: dasar = zip 14 Nov; berkas deploy `SEED_DEMO` (Dockerfile, `docker/start.sh`, `railway.env.example`) dikembalikan dari commit git `42e5d3f` (hilang di snapshot lain). Detail: `CATATAN-PENGGABUNGAN.md`.
+- Perbaikan UI: dashboard admin tidak lagi meluap horizontal di ponsel (`grid-cols-1`), identitas pengguna tidak ganda (`TopBar` kini menyembunyikan blok identitas bila `name` kosong; layout sudah menampilkan `UserBadge`), jam jadwal tidak lagi tampil `07:30 - …`.
+- Tooling: `npm run dev:mock` / `build:mock` + `.env.mock` (demo tanpa backend; `npm run dev` = mode API), `engines` Node, `.nvmrc`, `package.json` root (`npm run dev` di root = mock). Dua impor tak terpakai dihapus. README root & frontend ditulis ulang agar sesuai kode.
+- Uji: bundling esbuild, `check:routes` (48 rute), `tsc --checkJs`, uji klik Chromium pada build mock. `npm run verify` BELUM dijalankan di Tahap ini.

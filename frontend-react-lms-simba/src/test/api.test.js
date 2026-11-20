@@ -304,3 +304,17 @@ test('katalog: pasangan kelas_mapel (tanpa jadwal) ikut membentuk relasi kelasâ€
   expect(cat.rel.subjectsOfClass(4)).toEqual(['Fisika'])
   expect(cat.rel.classIdsOfMapel(3)).toEqual([4])
 })
+
+// ------------------------------------------------------------ Tahap 8: anggota rombel
+test('anggota rombel (API): daftar, tambah banyak siswa (id_siswa[]), dan keluarkan memakai /kelas/{id}/anggota', async () => {
+  const u = (id, nisn) => ({ id_pengguna: id, nisn, username: null, email: `s${id}@t.id`, peran: 'siswa', aktif: true })
+  route('GET', '/kelas/4/anggota', () => page([u(3, '0000000003')]))
+  route('POST', '/kelas/4/anggota', () => res(201, { data: [u(8, '0000000008'), u(9, '0000000009')] }))
+  route('DELETE', '/kelas/4/anggota/8', () => res(204, null))
+  expect((await classApi.members(4)).map((m) => [m.id, m.nisn])).toEqual([[3, '0000000003']])
+  const added = await classApi.addMembers(4, ['8', 9, 8])
+  expect(added.map((m) => m.id)).toEqual([8, 9])
+  expect(JSON.parse(calls.find((c) => c.method === 'POST' && c.path === '/kelas/4/anggota').init.body)).toEqual({ id_siswa: [8, 9] })
+  expect(await classApi.removeMember(4, 8)).toBe(true)
+  expect(calls.some((c) => c.method === 'DELETE' && c.path === '/kelas/4/anggota/8')).toBe(true)
+})

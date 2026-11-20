@@ -25,7 +25,7 @@ function assertRoleChangeable(u, role) {
   if (u.role === role) return
   const teaches = db.subjects.some((s) => s.teacherId === u.id) || db.classes.some((c) => c.homeroomId === u.id) || db.teachingClasses.some((c) => c.teacherId === u.id)
   if (u.role === 'teacher' && teaches) fail('Guru ini masih menjadi pengampu mapel atau wali kelas. Ganti dulu penugasannya.')
-  if (u.role === 'student' && db.teachingClasses.some((c) => c.studentIds.includes(u.id))) fail('Siswa ini masih terdaftar di kelas.')
+  if (u.role === 'student' && (db.teachingClasses.some((c) => c.studentIds.includes(u.id)) || db.classes.some((c) => c.memberIds?.includes(u.id)))) fail('Siswa ini masih terdaftar di kelas.')
 }
 
 const mockUserService = {

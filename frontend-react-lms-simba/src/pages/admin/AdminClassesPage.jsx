@@ -7,6 +7,7 @@ import AsyncBoundary from '../../components/common/AsyncBoundary'
 import DataTable from '../../components/tables/DataTable'
 import FormModal from '../../components/forms/FormModal'
 import ClassSubjectsModal from '../../components/admin/ClassSubjectsModal'
+import ClassMembersModal from '../../components/admin/ClassMembersModal'
 import { useAsync } from '../../hooks/useAsync'
 import { useToast } from '../../contexts/ToastContext'
 import { classService, userService, serviceMode } from '../../services'
@@ -18,6 +19,7 @@ export default function AdminClassesPage() {
   const state = useAsync(useCallback(() => Promise.all([classService.list(), userService.list()]), []))
   const [form, setForm] = useState(null)
   const [subjectsOf, setSubjectsOf] = useState(null)
+  const [membersOf, setMembersOf] = useState(null)
 
   const save = async (v) => {
     if (form === 'new') await classService.create(v); else await classService.update(form.id, v)
@@ -49,6 +51,7 @@ export default function AdminClassesPage() {
             { key: 'act', header: '', render: (r) => (
               <span className="flex gap-3 whitespace-nowrap">
                 <button className="text-brand-600 hover:underline" onClick={() => setForm(r)} aria-label={`Ubah ${r.name}`}>Ubah</button>
+                <button className="text-brand-600 hover:underline" onClick={() => setMembersOf(r)} aria-label={`Kelola siswa ${r.name}`}>Kelola siswa</button>
                 <button className="text-brand-600 hover:underline" onClick={() => setSubjectsOf(r)} aria-label={`Kelola mapel ${r.name}`}>Kelola mapel</button>
                 <button className="text-slate-600 hover:underline" onClick={() => archive(r)} aria-label={`${r.status === 'archived' ? 'Pulihkan' : 'Arsipkan'} ${r.name}`}>{r.status === 'archived' ? 'Pulihkan' : 'Arsipkan'}</button>
               </span>
@@ -70,6 +73,7 @@ export default function AdminClassesPage() {
         }}
       </AsyncBoundary>
       {/* Di luar AsyncBoundary agar modal tidak tertutup saat daftar kelas dimuat ulang. */}
+      {membersOf && <ClassMembersModal key={membersOf.id} classItem={membersOf} onClose={() => setMembersOf(null)} onChanged={state.reload} />}
       {subjectsOf && <ClassSubjectsModal key={subjectsOf.id} classItem={subjectsOf} onClose={() => setSubjectsOf(null)} onChanged={state.reload} />}
     </>
   )

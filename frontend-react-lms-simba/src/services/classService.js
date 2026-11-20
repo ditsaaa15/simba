@@ -5,7 +5,7 @@ import { classApi } from './api/masterApi'
 
 const view = (c) => {
   const teachings = db.teachingClasses.filter((t) => t.classId === c.id)
-  const studentIds = [...new Set(teachings.flatMap((t) => t.studentIds))]
+  const studentIds = [...(c.memberIds ?? [])]
   return {
     ...c, homeroom: userName(c.homeroomId), studentIds, enrolled: studentIds.length,
     subjects: [...new Set(teachings.map((t) => subjectName(t.subjectId)))],
@@ -28,7 +28,7 @@ const mockClassService = {
   get: (id) => request(() => { const c = db.classes.find((x) => x.id === Number(id)); return c ? view(c) : null }),
   create: (d) => request(() => {
     validate(d)
-    const c = { id: nextId('classes'), name: d.name.trim(), homeroomId: Number(d.homeroomId), size: Number(d.size), status: 'active' }
+    const c = { id: nextId('classes'), name: d.name.trim(), homeroomId: Number(d.homeroomId), size: Number(d.size), status: 'active', memberIds: [] }
     db.classes.push(c)
     return view(c)
   }),
@@ -57,7 +57,7 @@ const mockClassService = {
     if (!s) fail('Pilih mata pelajaran.')
     if (s.status !== 'active') fail('Mata pelajaran diarsipkan dan tidak bisa ditambahkan.')
     if (activeOf(c.id).some((t) => t.subjectId === s.id)) fail('Mapel ini sudah ada di rombel.')
-    const t = { classId: c.id, subjectId: s.id, teacherId: s.teacherId, year: db.settings.academicYear, status: 'active', studentIds: [...new Set(activeOf(c.id).flatMap((x) => x.studentIds))] }
+    const t = { classId: c.id, subjectId: s.id, teacherId: s.teacherId, year: db.settings.academicYear, status: 'active', studentIds: [...(c.memberIds ?? [])] }
     db.teachingClasses.push(t)
     return teachingView(t)
   }),
@@ -67,6 +67,39 @@ const mockClassService = {
     if (db.assignments.some((a) => a.classId === Number(classId) && a.subjectId === Number(subjectId))) fail('Mapel masih punya tugas di rombel ini dan tidak dapat dilepas.')
     if (db.materials.some((m) => m.subjectId === Number(subjectId) && m.classIds.includes(Number(classId)))) fail('Mapel masih punya materi di rombel ini dan tidak dapat dilepas.')
     db.teachingClasses.splice(i, 1)
+    return true
+  }),
+  // Anggota (siswa) rombel. Siswa yang ditambahkan otomatis mengikuti semua mapel aktif rombel.
+  members: (classId) => request(() => {
+    const c = db.classes.find((x) => x.id === Number(classId))
+    if (!c) fail('Kelas tidak ditemukan.')
+    return (c.memberIds ?? []).map((id) => findUser(id)).filter(Boolean).map((u) => ({ id: u.id, name: u.name, nisn: u.nisn ?? '', status: u.status }))
+  }),
+  addMembers: (classId, studentIds) => request(() => {
+    const c = db.classes.find((x) => x.id === Number(classId))
+    if (!c) fail('Kelas tidak ditemukan.')
+    if (c.status !== 'active') fail('Kelas diarsipkan; anggota tidak dapat diubah.')
+    const ids = [...new Set((studentIds ?? []).map(Number))]
+    if (ids.length === 0) fail('Pilih minimal satu siswa.')
+    if (ids.length > 100) fail('Maksimal 100 siswa sekali tambah.')
+    for (const id of ids) {
+      const u = findUser(id)
+      if (u?.role !== 'student') fail('Hanya pengguna berperan siswa yang dapat menjadi anggota kelas.')
+      if (u.status !== 'active') fail(`${u.name} belum aktif dan tidak dapat ditambahkan.`)
+      if (c.memberIds.includes(id)) fail('Salah satu siswa sudah menjadi anggota kelas ini.')
+    }
+    c.memberIds.push(...ids)
+    for (const t of activeOf(c.id)) t.studentIds = [...new Set([...t.studentIds, ...ids])]
+    return ids.map((id) => { const u = findUser(id); return { id: u.id, name: u.name, nisn: u.nisn ?? '', status: u.status } })
+  }),
+  removeMember: (classId, studentId) => request(() => {
+    const c = db.classes.find((x) => x.id === Number(classId))
+    if (!c) fail('Kelas tidak ditemukan.')
+    if (c.status !== 'active') fail('Kelas diarsipkan; anggota tidak dapat diubah.')
+    const id = Number(studentId)
+    if (!c.memberIds.includes(id)) fail('Siswa bukan anggota kelas ini.')
+    c.memberIds = c.memberIds.filter((x) => x !== id)
+    for (const t of db.teachingClasses.filter((x) => x.classId === c.id)) t.studentIds = t.studentIds.filter((x) => x !== id)
     return true
   }),
 }

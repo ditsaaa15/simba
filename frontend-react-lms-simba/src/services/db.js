@@ -15,7 +15,8 @@ function seed() {
   return {
     users: copy(users),
     credentials: { ...demoCredentials }, // userId → kata sandi demo (tidak pernah dikembalikan oleh service)
-    classes: copy(a.classes),
+    // memberIds = anggota (siswa) kelas; diturunkan dari pengampuan seed agar konsisten, lalu dikelola layar Kelola siswa.
+    classes: copy(a.classes).map((c) => ({ ...c, memberIds: [...new Set(t.teachingClasses.filter((x) => x.classId === c.id).flatMap((x) => x.studentIds))] })),
     subjects: copy(a.subjects),
     teachingClasses: copy(t.teachingClasses),
     materials: t.teacherMaterials.map((m) => ({ ...JSON.parse(JSON.stringify(m)), subjectId: 1 })),

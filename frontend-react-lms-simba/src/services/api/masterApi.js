@@ -42,6 +42,13 @@ export const userApi = {
 const mapRombelMapel = (m) => ({ subjectId: Number(m.id_mapel), name: m.nama_mapel, teacherId: Number(m.id_guru), teacherName: m.guru?.username ?? '-', studentCount: m.jumlah_siswa ?? 0, removable: m.dari_rombel !== false, fromSchedule: m.dari_jadwal === true })
 
 export const classApi = {
+  // Anggota rombel: GET/POST /kelas/{id}/anggota {id_siswa:[..]} (maks 100), DELETE /kelas/{id}/anggota/{id_siswa}.
+  async members(id) { return (await fetchAll(`/kelas/${id}/anggota`)).map(mapUser) },
+  async addMembers(id, studentIds) {
+    const r = await apiRequest(`/kelas/${id}/anggota`, { method: 'POST', body: { id_siswa: [...new Set((studentIds ?? []).map(Number))] } })
+    invalidateCatalog(); return (r?.data ?? []).map(mapUser)
+  },
+  async removeMember(id, studentId) { await apiRequest(`/kelas/${id}/anggota/${Number(studentId)}`, { method: 'DELETE' }); invalidateCatalog(); return true },
   subjects: async (id) => (await fetchAll(`/kelas/${id}/mapel`)).map(mapRombelMapel),
   async addSubject(id, subjectId) {
     const r = await apiRequest(`/kelas/${id}/mapel`, { method: 'POST', body: { id_mapel: Number(subjectId) } })

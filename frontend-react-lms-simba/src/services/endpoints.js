@@ -5,6 +5,7 @@ export const endpoints = {
   profile: '/profil',
   users: '/admin/pengguna', // + /{id}, /{id}/nonaktifkan, /{id}/aktifkan (khusus admin)
   classes: '/kelas', // + /{id}, /{id}/anggota, /{id}/arsipkan, /{id}/pulihkan
+  classSubjects: '/kelas-mapel', // pasangan kelas–mapel; per kelas: /kelas/{id}/mapel (+ /{id_mapel} untuk melepas)
   subjects: '/mapel', // + /{id}, /{id}/guru, /{id}/arsipkan, /{id}/pulihkan
   materials: '/materi', // daftar per mapel: /mapel/{id}/materi
   assignments: '/tugas', // daftar per mapel: /mapel/{id}/tugas, tutup: /tugas/{id}/tutup

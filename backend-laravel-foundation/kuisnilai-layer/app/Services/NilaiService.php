@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
+use App\Support\RelasiKelasMapel;
 use App\Enums\StatusPengumpulan;
 use App\Exceptions\KonflikBisnisException;
-use App\Models\Jadwal;
 use App\Models\Kuis;
 use App\Models\Nilai;
 use App\Models\PengumpulanTugas;
@@ -58,8 +58,9 @@ class NilaiService
             return DB::transaction(function () use ($kuis, $idSiswa, $nilai, $umpanBalik): Nilai {
                 $kuis = Kuis::query()->lockForUpdate()->findOrFail($kuis->getKey());
 
-                $mengikuti = SiswaKelas::query()->where('id_siswa', $idSiswa)
-                    ->whereIn('id_kelas', Jadwal::query()->where('id_mapel', $kuis->id_mapel)->select('id_kelas'))->exists();
+                $mengikuti = RelasiKelasMapel::batasiKelasDiMapel(
+                    SiswaKelas::query()->where('id_siswa', $idSiswa), 'id_kelas', (int) $kuis->id_mapel
+                )->exists();
 
                 if (! $mengikuti) {
                     throw ValidationException::withMessages(['id_siswa' => 'Siswa tidak mengikuti mata pelajaran kuis ini.']);

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\RelasiKelasMapel;
 use App\Enums\Peran;
 use App\Enums\StatusKehadiran;
 use App\Enums\StatusPengumpulan;
@@ -130,11 +131,11 @@ class DashboardService
     /** @return array<string, mixed> */
     private function ringkasTugas(Tugas $t): array
     {
-        $diikuti = Jadwal::query()->where('id_mapel', $t->id_mapel)->select('id_kelas');
+        $kelasDiikuti = fn (): Builder => RelasiKelasMapel::batasiKelasDiMapel(Kelas::query()->aktif(), 'id_kelas', (int) $t->id_mapel)->select('id_kelas');
 
         $target = Pengguna::query()->where('peran', Peran::Siswa->value)->whereNull('nonaktif_pada')
             ->whereIn('id_pengguna', SiswaKelas::query()
-                ->whereIn('id_kelas', Kelas::query()->aktif()->whereIn('id_kelas', $diikuti)->select('id_kelas'))
+                ->whereIn('id_kelas', $kelasDiikuti())
                 ->select('id_siswa'))->count();
 
         $kumpul = PengumpulanTugas::query()->where('id_tugas', $t->id_tugas);

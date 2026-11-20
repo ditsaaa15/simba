@@ -2,9 +2,9 @@
 
 namespace App\Policies;
 
+use App\Support\RelasiKelasMapel;
 use App\Enums\CakupanPengumuman;
 use App\Enums\Peran;
-use App\Models\Jadwal;
 use App\Models\MataPelajaran;
 use App\Models\Pengguna;
 use App\Models\Pengumuman;
@@ -45,9 +45,7 @@ class PengumumanPolicy extends BasePolicy
             Peran::Guru => $query->where(fn (Builder $w) => $w->where('cakupan', CakupanPengumuman::Umum->value)
                 ->orWhereIn('id_mapel', MataPelajaran::query()->where('id_guru', $id)->select('id_mapel'))),
             Peran::Siswa => $query->where(fn (Builder $w) => $w->where('cakupan', CakupanPengumuman::Umum->value)
-                ->orWhereIn('id_mapel', Jadwal::query()
-                    ->whereIn('id_kelas', SiswaKelas::query()->where('id_siswa', $id)->select('id_kelas'))
-                    ->select('id_mapel'))),
+                ->orWhere(fn (Builder $x) => RelasiKelasMapel::batasiMapelDiKelas($x, 'id_mapel', fn () => SiswaKelas::query()->where('id_siswa', $id)->select('id_kelas')))),
             default => $query->whereRaw('1 = 0'),
         };
     }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\JadwalController;
 use App\Http\Controllers\Api\V1\KelasAnggotaController;
 use App\Http\Controllers\Api\V1\KelasController;
+use App\Http\Controllers\Api\V1\KelasMapelController;
 use App\Http\Controllers\Api\V1\KuisController;
 use App\Http\Controllers\Api\V1\MataPelajaranController;
 use App\Http\Controllers\Api\V1\MateriController;
@@ -62,6 +63,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('kelas/{kelas}/anggota', [KelasAnggotaController::class, 'store'])->name('kelas.anggota.store');
         Route::delete('kelas/{kelas}/anggota/{siswa}', [KelasAnggotaController::class, 'destroy'])->name('kelas.anggota.destroy');
         Route::get('siswa/{siswa}/kelas', [SiswaKelasController::class, 'index'])->name('siswa.kelas');
+
+        // Mapel pada rombel (kelas_mapel): siswa kelas & guru pengampu otomatis mengikuti mapelnya.
+        Route::get('kelas-mapel', [KelasMapelController::class, 'daftar'])->name('kelas.mapel.daftar');
+        Route::get('kelas/{kelas}/mapel', [KelasMapelController::class, 'index'])->name('kelas.mapel.index');
+        Route::post('kelas/{kelas}/mapel', [KelasMapelController::class, 'store'])->name('kelas.mapel.store');
+        Route::delete('kelas/{kelas}/mapel/{mapel}', [KelasMapelController::class, 'destroy'])->name('kelas.mapel.destroy');
 
         // Mata pelajaran
         Route::get('mapel', [MataPelajaranController::class, 'index'])->name('mapel.index');

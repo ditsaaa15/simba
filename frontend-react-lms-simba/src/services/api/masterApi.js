@@ -37,7 +37,17 @@ export const userApi = {
 }
 
 // ---------------------------------------------------------------- Kelas
+// Mapel pada rombel (backend Tahap 7B, tabel kelas_mapel): GET/POST /kelas/{id}/mapel, DELETE /kelas/{id}/mapel/{id_mapel}.
+// Daftar memuat mapel dari kelas_mapel DAN dari jadwal; `removable` = terdaftar di kelas_mapel (hanya itu yang bisa dilepas).
+const mapRombelMapel = (m) => ({ subjectId: Number(m.id_mapel), name: m.nama_mapel, teacherId: Number(m.id_guru), teacherName: m.guru?.username ?? '-', studentCount: m.jumlah_siswa ?? 0, removable: m.dari_rombel !== false, fromSchedule: m.dari_jadwal === true })
+
 export const classApi = {
+  subjects: async (id) => (await fetchAll(`/kelas/${id}/mapel`)).map(mapRombelMapel),
+  async addSubject(id, subjectId) {
+    const r = await apiRequest(`/kelas/${id}/mapel`, { method: 'POST', body: { id_mapel: Number(subjectId) } })
+    invalidateCatalog(); return mapRombelMapel(item(r))
+  },
+  async removeSubject(id, subjectId) { await apiRequest(`/kelas/${id}/mapel/${Number(subjectId)}`, { method: 'DELETE' }); invalidateCatalog(); return true },
   async list() {
     const [kelas, cat] = await Promise.all([fetchAll('/kelas'), loadCatalog()])
     return kelas.map((k) => mapClass(k, cat.rel))

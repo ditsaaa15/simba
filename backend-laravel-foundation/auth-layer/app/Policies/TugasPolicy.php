@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
+use App\Support\RelasiKelasMapel;
 use App\Enums\Peran;
-use App\Models\Jadwal;
 use App\Models\MataPelajaran;
 use App\Models\Pengguna;
 use App\Models\SiswaKelas;
@@ -64,9 +64,7 @@ class TugasPolicy extends BasePolicy
         return match ($user->peran) {
             Peran::Admin => $query,
             Peran::Guru => $query->whereIn('id_mapel', MataPelajaran::query()->where('id_guru', $id)->select('id_mapel')),
-            Peran::Siswa => $query->whereIn('id_mapel', Jadwal::query()
-                ->whereIn('id_kelas', SiswaKelas::query()->where('id_siswa', $id)->select('id_kelas'))
-                ->select('id_mapel')),
+            Peran::Siswa => RelasiKelasMapel::batasiMapelDiKelas($query, 'id_mapel', fn () => SiswaKelas::query()->where('id_siswa', $id)->select('id_kelas')),
             default => $query->whereRaw('1 = 0'),
         };
     }

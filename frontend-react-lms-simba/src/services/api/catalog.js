@@ -1,8 +1,8 @@
 import { fetchAll } from '../http'
 import { nameOf } from './adapt'
 
-// Katalog relasi (mapel ↔ kelas ↔ guru) untuk pengguna yang sedang login. Backend tidak menyimpan relasi kelas-mapel
-// langsung: hubungannya lewat JADWAL (id_kelas + id_mapel). Data dibatasi backend sesuai peran (siswa: kelasnya, dst.).
+// Katalog relasi (mapel ↔ kelas ↔ guru) untuk pengguna yang sedang login. Relasi kelas-mapel = JADWAL (id_kelas + id_mapel)
+// ATAU pasangan di kelas_mapel (GET /kelas-mapel).
 // Cache singkat + berbagi promise agar satu layar tidak memicu puluhan permintaan identik.
 let pending = null
 let at = 0
@@ -13,9 +13,11 @@ export const invalidateCatalog = () => { pending = null }
 const safe = async (p) => { try { return await p } catch (e) { if (e?.status === 401) throw e; return [] } }
 const add = (map, k, v) => { const key = Number(k); if (!map.has(key)) map.set(key, new Set()); map.get(key).add(Number(v)) }
 
-export function buildCatalog({ mapel = [], jadwal = [], kelas = [] }) {
+export function buildCatalog({ mapel = [], jadwal = [], kelas = [], kelasMapel = [] }) {
   const classesOfMapel = new Map(), mapelOfClass = new Map(), people = new Map()
   for (const j of jadwal) { add(classesOfMapel, j.id_mapel, j.id_kelas); add(mapelOfClass, j.id_kelas, j.id_mapel) }
+  // Mapel yang didaftarkan pada rombel (kelas_mapel) tanpa jadwal: relasi yang sama.
+  for (const p of kelasMapel) { add(classesOfMapel, p.id_mapel, p.id_kelas); add(mapelOfClass, p.id_kelas, p.id_mapel) }
   const person = (u) => { if (u?.id_pengguna) people.set(Number(u.id_pengguna), nameOf(u)) }
   mapel.forEach((m) => person(m.guru)); kelas.forEach((k) => person(k.wali)); jadwal.forEach((j) => person(j.guru))
   const mapelBy = new Map(mapel.map((m) => [Number(m.id_mapel), m]))
@@ -37,8 +39,8 @@ export function loadCatalog() {
   if (pending && Date.now() - at < TTL_MS) return pending
   at = Date.now()
   const p = (async () => {
-    const [mapel, jadwal, kelas] = await Promise.all([safe(fetchAll('/mapel')), safe(fetchAll('/jadwal')), safe(fetchAll('/kelas'))])
-    return buildCatalog({ mapel, jadwal, kelas })
+    const [mapel, jadwal, kelas, kelasMapel] = await Promise.all([safe(fetchAll('/mapel')), safe(fetchAll('/jadwal')), safe(fetchAll('/kelas')), safe(fetchAll('/kelas-mapel'))])
+    return buildCatalog({ mapel, jadwal, kelas, kelasMapel })
   })()
   pending = p
   p.catch(() => { if (pending === p) pending = null })

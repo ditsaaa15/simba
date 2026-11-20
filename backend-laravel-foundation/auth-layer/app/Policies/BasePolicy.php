@@ -2,9 +2,11 @@
 
 namespace App\Policies;
 
+use App\Support\RelasiKelasMapel;
 use App\Enums\Peran;
 use App\Models\Jadwal;
 use App\Models\Kelas;
+use App\Models\KelasMapel;
 use App\Models\MataPelajaran;
 use App\Models\Pengguna;
 use App\Models\SiswaKelas;
@@ -43,14 +45,13 @@ abstract class BasePolicy
             && SiswaKelas::query()->where('id_siswa', $user->getKey())->where('id_kelas', $idKelas)->exists();
     }
 
-    /** Siswa "mengikuti" mapel bila kelasnya memiliki jadwal untuk mapel tersebut. */
+    /** Siswa "mengikuti" mapel bila kelasnya memiliki jadwal ATAU terdaftar (kelas_mapel) untuk mapel tersebut. */
     protected function siswaMengikutiMapel(Pengguna $user, int $idMapel): bool
     {
         return $this->siswa($user)
-            && Jadwal::query()
-                ->where('id_mapel', $idMapel)
-                ->whereIn('id_kelas', SiswaKelas::query()->where('id_siswa', $user->getKey())->select('id_kelas'))
-                ->exists();
+            && RelasiKelasMapel::batasiKelasDiMapel(
+                SiswaKelas::query()->where('id_siswa', $user->getKey()), 'id_kelas', $idMapel
+            )->exists();
     }
 
     protected function guruMengampuMapel(Pengguna $user, int $idMapel): bool
@@ -59,12 +60,14 @@ abstract class BasePolicy
             && MataPelajaran::query()->whereKey($idMapel)->where('id_guru', $user->getKey())->exists();
     }
 
-    /** Guru terkait kelas bila menjadi wali kelas atau pengajar pada salah satu jadwalnya. */
+    /** Guru terkait kelas bila menjadi wali kelas, pengajar pada salah satu jadwalnya, atau pengampu mapel yang terdaftar pada kelas. */
     protected function guruTerkaitKelas(Pengguna $user, int $idKelas): bool
     {
         return $this->guru($user) && (
             Kelas::query()->whereKey($idKelas)->where('id_wali', $user->getKey())->exists()
             || Jadwal::query()->where('id_kelas', $idKelas)->where('id_guru', $user->getKey())->exists()
+            || KelasMapel::query()->where('id_kelas', $idKelas)
+                ->whereIn('id_mapel', MataPelajaran::query()->where('id_guru', $user->getKey())->select('id_mapel'))->exists()
         );
     }
 }

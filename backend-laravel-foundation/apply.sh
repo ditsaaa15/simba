@@ -44,6 +44,7 @@ copy_tree "$SRC/pengumumandashboard-layer" # Backend 9: API pengumuman & dashboa
 copy_tree "$SRC/finalisasi-layer"  # Backend 10: audit, test akhir, cek produksi, dokumentasi final
 copy_tree "$SRC/spa-layer"        # Tahap 3: Laravel menyajikan frontend React (route fallback, config/spa.php, tes). routes/web.php bawaan dicadangkan *.bak
 copy_tree "$SRC/deploy-layer"     # Tahap 4: perintah simba:buat-admin (admin pertama terkontrol) + tes
+copy_tree "$SRC/rombelmapel-layer" # Tahap 7B: mapel pada rombel (tabel kelas_mapel, endpoint /kelas/{id}/mapel, akses siswa/guru) + tes
 
 cd "$TARGET"
 [ -f .env ] || cp .env.example .env

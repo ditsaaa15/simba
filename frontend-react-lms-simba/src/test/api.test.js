@@ -281,3 +281,26 @@ test('attendanceApi (admin): roster per sesi, koreksi pakai PATCH bila sudah ada
   const url = new URL(calls.find((c) => c.path === '/rekap/presensi').url, 'http://x')
   expect(url.searchParams.get('dari')).toBe('2026-11-01'); expect(url.searchParams.get('sampai')).toBe('2026-11-13'); expect(url.searchParams.get('id_kelas')).toBe('1')
 })
+
+// ------------------------------------------------------------ Tahap 7B: mapel pada rombel
+test('mapel rombel (API): daftar memetakan sumber rombel/jadwal; tambah & lepas memakai endpoint /kelas/{id}/mapel', async () => {
+  route('GET', '/kelas/4/mapel', () => page([
+    { id_mapel: 1, nama_mapel: 'Matematika', id_guru: 2, guru: { username: 'bu.ratna' }, jumlah_siswa: 30, dari_rombel: false, dari_jadwal: true },
+    { id_mapel: 3, nama_mapel: 'Fisika', id_guru: 5, guru: { username: 'pak.budi' }, jumlah_siswa: 30, dari_rombel: true, dari_jadwal: false },
+  ]))
+  route('POST', '/kelas/4/mapel', ({ init }) => res(201, { data: { id_mapel: JSON.parse(init.body).id_mapel, nama_mapel: 'Kimia', id_guru: 5, jumlah_siswa: 30, dari_rombel: true, dari_jadwal: false } }))
+  route('DELETE', '/kelas/4/mapel/3', () => res(204, null))
+  const rows = await classApi.subjects(4)
+  expect(rows.map((r) => [r.name, r.removable, r.fromSchedule])).toEqual([['Matematika', false, true], ['Fisika', true, false]])
+  expect(await classApi.addSubject(4, '7')).toMatchObject({ subjectId: 7, name: 'Kimia', removable: true })
+  expect(JSON.parse(calls.find((c) => c.method === 'POST' && c.path === '/kelas/4/mapel').init.body)).toEqual({ id_mapel: 7 })
+  expect(await classApi.removeSubject(4, 3)).toBe(true)
+  expect(calls.some((c) => c.method === 'DELETE' && c.path === '/kelas/4/mapel/3')).toBe(true)
+})
+
+test('katalog: pasangan kelas_mapel (tanpa jadwal) ikut membentuk relasi kelas–mapel', async () => {
+  const { buildCatalog } = await import('../services/api/catalog')
+  const cat = buildCatalog({ mapel: [{ id_mapel: 3, nama_mapel: 'Fisika' }], kelas: [{ id_kelas: 4, nama_kelas: 'X IPA 1' }], jadwal: [], kelasMapel: [{ id_kelas: 4, id_mapel: 3 }] })
+  expect(cat.rel.subjectsOfClass(4)).toEqual(['Fisika'])
+  expect(cat.rel.classIdsOfMapel(3)).toEqual([4])
+})

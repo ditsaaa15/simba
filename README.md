@@ -30,3 +30,6 @@ Lihat `docs/TAHAP-4.md` dan `railway.env.example`. Database baru kosong; untuk m
 
 ## Status jujur
 Lihat `CLAUDE.md` (status per tahap). Singkatnya: frontend lulus tes di mode mock; koneksi ke backend sungguhan, image Docker, dan 12 tes backend yang masih gagal (`bug.md`) **belum terbukti**.
+
+
+trigerr deploy

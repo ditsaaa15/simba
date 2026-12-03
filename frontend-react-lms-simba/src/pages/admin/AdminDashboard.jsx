@@ -12,28 +12,27 @@ import { userService, classService, subjectService, announcementService, schedul
 import { roleLabel, formatDate } from '../../utils/format'
 
 const Label = ({ children }) => <p className="text-sm uppercase tracking-wide text-slate-500">{children}</p>
-const IconBox = ({ children }) => <div className="h-fit rounded-xl bg-brand-100 p-3 text-brand-600">{children}</div>
 const Pill = ({ children }) => <span className="inline-flex items-center gap-1.5 rounded-md bg-brand-100 px-2.5 py-1.5 text-xs font-semibold text-brand-700">{children}</span>
 const todayIndex = () => new Date().getDay() || 7 // 1=Senin … 7=Minggu (sama dengan jadwal)
 const TABS = [['all', 'Semua'], ['teacher', 'Guru'], ['student', 'Siswa']]
+
+const Card = ({ icon: Icon, label, value, unit, foot }) => (
+  <div className="panel flex flex-col gap-4">
+    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-100 text-brand-600"><Icon size={20} /></span>
+    <div><Label>{label}</Label><p className="mt-1 text-4xl font-extrabold">{value} <span className="text-base font-normal text-slate-500">{unit}</span></p></div>
+    {foot}
+  </div>
+)
 
 function Stats({ users, classes, sessions }) {
   const by = (r) => users.filter((u) => u.role === r && u.status === 'active').length
   const active = users.filter((u) => u.status === 'active').length
   return (
     <div className="grid gap-4 md:grid-cols-3">
-      <div className="panel space-y-5">
-        <div className="flex justify-between"><div><Label>Total pengguna aktif</Label><p className="mt-2 text-4xl font-extrabold">{active} <span className="text-base font-normal text-slate-500">Akun</span></p></div><IconBox><UserRound size={22} /></IconBox></div>
-        <p className="flex flex-wrap gap-x-4 text-xs text-slate-500"><span>{by('student')} Siswa</span><span>{by('teacher')} Guru</span><span>{by('admin')} Admin</span></p>
-      </div>
-      <div className="panel space-y-5">
-        <div className="flex justify-between"><div><Label>Rombongan belajar</Label><p className="mt-2 text-4xl font-extrabold">{classes.length} <span className="text-base font-normal text-slate-500">Kelas</span></p></div><IconBox><DoorOpen size={22} /></IconBox></div>
-        <p className="text-xs text-slate-500">Terdaftar di sistem</p>
-      </div>
-      <div className="panel space-y-5">
-        <div className="flex justify-between"><div><Label>Sesi KBM hari ini</Label><p className="mt-2 text-4xl font-extrabold">{sessions.length} <span className="text-base font-normal text-slate-500">Sesi</span></p></div><IconBox><CalendarClock size={22} /></IconBox></div>
-        <p className="text-xs text-slate-500">Dari jadwal pelajaran mingguan</p>
-      </div>
+      <Card icon={UserRound} label="Total pengguna aktif" value={active} unit="Akun"
+        foot={<p className="flex flex-wrap gap-x-4 text-xs text-slate-500"><span>{by('student')} Siswa</span><span>{by('teacher')} Guru</span><span>{by('admin')} Admin</span></p>} />
+      <Card icon={DoorOpen} label="Rombongan belajar" value={classes.length} unit="Kelas" foot={<p className="text-xs text-slate-500">Terdaftar di sistem</p>} />
+      <Card icon={CalendarClock} label="Sesi KBM hari ini" value={sessions.length} unit="Sesi" foot={<p className="text-xs text-slate-500">Dari jadwal pelajaran mingguan</p>} />
     </div>
   )
 }
@@ -48,7 +47,7 @@ function Sessions({ sessions }) {
             <thead><tr className="bg-brand-50 text-xs uppercase tracking-wide text-slate-600"><th className="rounded-l-lg px-3 py-3">Kelas & Mapel</th><th className="px-3 py-3">Guru Pengampu</th><th className="rounded-r-lg px-3 py-3">Waktu</th></tr></thead>
             <tbody>{sessions.map((s) => (
               <tr key={s.id} className="odd:bg-white even:bg-slate-50/60">
-                <td className="px-3 py-3"><p className="font-semibold">{s.className}</p><p className="text-xs text-slate-500">{s.subjectName}</p></td>
+                <td className="px-3 py-3"><div className="flex items-center gap-3"><span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-brand-100 text-xs font-bold text-brand-700">{s.className.split(' ')[0]}</span><div><p className="font-semibold">{s.className}</p><p className="text-xs text-slate-500">{s.subjectName}</p></div></div></td>
                 <td className="px-3 py-3 font-medium">{s.teacherName}</td>
                 <td className="px-3 py-3"><span className="rounded-md bg-slate-100 px-2.5 py-1.5 text-xs">{s.endTime ? `${s.time} - ${s.endTime}` : s.time}</span></td>
               </tr>))}</tbody>
@@ -69,15 +68,15 @@ function QuickUsers({ users, query, onDetail }) {
     <section className="panel">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div><h2 className="text-lg font-bold">Pengguna Terbaru</h2><p className="text-xs text-slate-500">5 akun terakhir yang dibuat</p></div>
-        <div className="flex rounded-xl bg-slate-100 p-1" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-lg px-4 py-1.5 text-sm font-medium ${tab === k ? 'bg-white text-slate-900 shadow-card' : 'text-slate-600'}`}>{l}</button>)}</div>
+        <div className="flex rounded-xl bg-brand-50 p-1" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`rounded-lg px-4 py-1.5 text-sm font-medium ${tab === k ? 'bg-white text-slate-900 shadow-card' : 'text-slate-600'}`}>{l}</button>)}</div>
       </div>
       {rows.length === 0 ? <EmptyState title="Pengguna tidak ditemukan" /> : (
         <ul className="space-y-2">{rows.map((u) => (
-          <li key={u.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
+          <li key={u.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 px-4 py-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-200 text-sm font-bold text-brand-700">{(u.name[0] ?? '?').toUpperCase()}</span>
             <div className="min-w-0 flex-1"><p className="truncate font-semibold">{u.name} <span className="ml-1 rounded-md bg-brand-100 px-2 py-0.5 text-[11px] font-bold text-brand-700">{roleLabel[u.role]}</span></p><p className="truncate text-xs text-slate-500">{u.email || '-'}</p></div>
             <StatusBadge status={u.status} />
-            <button className="btn-secondary !py-1.5" onClick={() => onDetail(u)}>Detail</button>
+            <button className="rounded-lg bg-slate-200/70 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200" onClick={() => onDetail(u)}>Detail</button>
           </li>))}</ul>
       )}
     </section>
@@ -118,9 +117,12 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       <TopBar query={query} onQuery={setQuery} placeholder="Cari pengguna..." />
-      <div>
-        <p className="mb-1 text-sm text-slate-500">SIMBA Admin › <span className="font-semibold text-brand-700">Master Control</span></p>
-        <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">Kontrol Administrator</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="mb-1 text-sm text-slate-500">SIMBA Admin › <span className="font-semibold text-brand-700">Master Control</span></p>
+          <h1 className="text-2xl font-extrabold text-slate-900 sm:text-3xl">Kontrol Administrator</h1>
+        </div>
+        <Link to="/admin/announcements" className="btn-primary"><Megaphone size={16} /> Buat Pengumuman Sekolah</Link>
       </div>
       <Stats users={users} classes={classes} sessions={sessions} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -130,13 +132,13 @@ export default function AdminDashboard() {
             <h2 className="text-lg font-bold">Ringkasan Sistem</h2>
             <ul className="mt-4 space-y-2 text-sm">
               {[['Mata pelajaran', subjects.length], ['Kelas', classes.length], ['Pengumuman', announcements.length], ['Akun nonaktif', users.filter((u) => u.status !== 'active').length]].map(([l, v]) => (
-                <li key={l} className="flex justify-between rounded-lg bg-slate-50 px-3 py-2.5"><span className="text-slate-600">{l}</span><b>{v}</b></li>))}
+                <li key={l} className="flex justify-between rounded-lg bg-brand-50 px-3 py-2.5"><span className="text-slate-600">{l}</span><b>{v}</b></li>))}
             </ul>
           </section>
           <section className="panel">
             <h2 className="text-lg font-bold">Tindakan Cepat</h2>
             <ul className="mt-4 space-y-2">{actions.map(({ to, icon: Icon, title, desc }) => (
-              <li key={to}><Link to={to} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3 hover:bg-brand-50"><span className="rounded-lg bg-slate-200 p-2 text-slate-700"><Icon size={16} /></span><span className="flex-1"><b className="block text-sm">{title}</b><span className="text-xs text-slate-500">{desc}</span></span><ChevronRight size={16} className="text-slate-400" /></Link></li>))}</ul>
+              <li key={to}><Link to={to} className="flex items-center gap-3 rounded-xl bg-brand-50 p-3 hover:bg-brand-100"><span className="rounded-lg bg-brand-100 p-2 text-brand-700"><Icon size={16} /></span><span className="flex-1"><b className="block text-sm">{title}</b><span className="text-xs text-slate-500">{desc}</span></span><ChevronRight size={16} className="text-slate-400" /></Link></li>))}</ul>
           </section>
         </div>
       </div>

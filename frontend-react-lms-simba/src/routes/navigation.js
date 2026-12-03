@@ -22,16 +22,13 @@ export const navigation = {
     { label: 'Kuis Form CBT', path: 'quiz', icon: CircleHelp },
     { label: 'Profil & Pengaturan', path: 'profile', icon: Settings, bottom: true },
   ],
+  // Menu admin: Materi, Bank Tugas, Kuis & CBT, dan Presensi disembunyikan dari sidebar (rute /admin/materials|assignments|quiz|attendance tetap ada).
   admin: [
     { label: 'Dashboard Admin', path: 'dashboard', icon: LayoutDashboard },
     { label: 'Manajemen Pengguna', path: 'users', icon: Users },
     { label: 'Kelas & Rombel', path: 'classes', icon: School },
     { label: 'Mata Pelajaran & Kurikulum', path: 'subjects', icon: BookOpen },
     { label: 'Jadwal & Kalender KBM', path: 'schedule', icon: CalendarDays },
-    { label: 'Materi & Silabus Satdik', path: 'materials', icon: FileText },
-    { label: 'Bank Tugas & Evaluasi', path: 'assignments', icon: ClipboardList },
-    { label: 'Kuis Form & CBT', path: 'quiz', icon: CircleHelp },
-    { label: 'Monitoring Presensi', path: 'attendance', icon: UserCheck },
     { label: 'Pengumuman', path: 'announcements', icon: Megaphone },
     { label: 'Laporan', path: 'reports', icon: FileBarChart },
     { label: 'Pengaturan Sistem', path: 'settings', icon: Settings, bottom: true },

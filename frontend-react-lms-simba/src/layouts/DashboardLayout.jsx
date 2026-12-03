@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { Menu } from 'lucide-react'
 import Sidebar from '../components/layout/Sidebar'
+import AdminSidebar from '../components/layout/AdminSidebar'
 import Logo from '../components/layout/Logo'
 import UserBadge from '../components/layout/UserBadge'
 import DemoBanner from '../components/layout/DemoBanner'
@@ -19,7 +20,9 @@ export default function DashboardLayout({ role }) {
   const [confirmLogout, setConfirmLogout] = useState(false)
   return (
     <div className="min-h-screen bg-brand-50">
-      <Sidebar items={navigation[role]} basePath={`/${role}`} open={menuOpen} onClose={() => setMenuOpen(false)} onLogout={() => setConfirmLogout(true)} />
+      {role === 'admin'
+        ? <AdminSidebar items={navigation[role]} basePath={`/${role}`} open={menuOpen} onClose={() => setMenuOpen(false)} onLogout={() => setConfirmLogout(true)} user={user} />
+        : <Sidebar items={navigation[role]} basePath={`/${role}`} open={menuOpen} onClose={() => setMenuOpen(false)} onLogout={() => setConfirmLogout(true)} />}
       <div className="lg:pl-64 print:pl-0">
         {/* Satu header untuk semua ukuran layar. Guru memakai TopBar per halaman (dengan pencarian), jadi tanpa badge di sini. */}
         <header className={`flex h-14 items-center justify-between gap-3 bg-white px-4 print:hidden lg:h-auto lg:bg-transparent lg:px-8 lg:pt-6 ${role === 'teacher' ? 'lg:hidden' : ''}`}>

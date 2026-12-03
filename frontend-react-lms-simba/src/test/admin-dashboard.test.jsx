@@ -24,7 +24,7 @@ test('dashboard admin menampilkan kartu statistik, sesi hari ini, pengguna terba
   expect(screen.getByText('Sesi KBM hari ini')).toBeInTheDocument()
   expect(screen.getByText('Pengguna Terbaru')).toBeInTheDocument()
   const nav = screen.getByRole('navigation', { name: 'Menu utama' })
-  for (const label of ['Manajemen Pengguna', 'Kelas & Rombel', 'Jadwal & Kalender KBM', 'Monitoring Presensi']) expect(nav).toHaveTextContent(label)
+  for (const label of ['Manajemen Pengguna', 'Kelas & Rombel', 'Jadwal & Kalender KBM', 'Laporan']) expect(nav).toHaveTextContent(label)
   await user.click(screen.getByRole('tab', { name: 'Guru' }))
   expect(screen.getByRole('tab', { name: 'Guru' })).toHaveAttribute('aria-selected', 'true')
 }, 20000)

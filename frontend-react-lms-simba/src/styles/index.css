@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-brand-50: #edf5ea;
+  --color-brand-100: #dde5d4;
+  --color-brand-200: #c9e8bd;
+  --color-brand-300: #9fd48b;
+  --color-brand-400: #4c9f3c;
+  --color-brand-500: #076e15;
+  --color-brand-600: #1e5e16;
+  --color-brand-700: #17490f;
+  /* Palet SIMBA (desain Figma): hijau tua, aksen lime, latar hijau muda */
+  --color-simba-dark: #1e5e16;
+  --color-simba-tab: #076e15;
+  --color-simba-lime: #3cf50a;
+  --color-simba-bg: #f3f7f0;
+  --color-simba-line: #dde5d4;
+  --color-simba-field: #f7faf5;
+  --color-simba-tint: #edf5ea;
+  --color-simba-ink: #191d17;
+  --color-simba-muted: #586154;
+}
+
+/* Tema siswa/login: mengganti warna "brand" menjadi hijau SIMBA hanya di dalam wrapper ini. */
+.theme-simba {
+  --color-brand-50: #eef6e9;
+  --color-brand-100: #d9ecd0;
+  --color-brand-200: #c9e8bd;
+  --color-brand-300: #9fd48b;
+  --color-brand-400: #4c9f3c;
+  --color-brand-500: #076e15;
+  --color-brand-600: #1e5e16;
+  --color-brand-700: #17490f;
+}
+
+@layer base {
+  body { font-family: var(--font-sans); color: var(--color-simba-ink); }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; }
+}
+
+@media print {
+  aside, header, .no-print { display: none !important; }
+}
+
+/* Kelas bersama untuk halaman guru & admin (gaya Figma: kartu 20px, tombol/input siku). */
+@utility btn { @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60; }
+.btn-primary { @apply btn bg-simba-tab text-white hover:bg-simba-dark; }
+.btn-secondary { @apply btn border border-simba-line bg-white text-simba-ink hover:bg-simba-tint; }
+.btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+.input { @apply w-full border border-simba-line bg-simba-field px-3 py-2 text-sm text-simba-ink outline-none transition focus:border-simba-dark; }
+.card { @apply rounded-[20px] border border-simba-line bg-white; }
+.panel { @apply rounded-[20px] border border-simba-line bg-white p-6; }

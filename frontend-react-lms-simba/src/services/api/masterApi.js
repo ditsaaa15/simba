@@ -61,6 +61,18 @@ export const classApi = {
     const r = await apiRequest(`/kelas/${id}/${status === 'archived' ? 'arsipkan' : 'pulihkan'}`, { method: 'POST' })
     invalidateCatalog(); return mapClass(item(r))
   },
+  // Anggota rombel (siswa_kelas). Backend: GET/POST /kelas/{id}/anggota, DELETE /kelas/{id}/anggota/{siswa}.
+  async members(id) {
+    return (await fetchAll(`/kelas/${id}/anggota`)).map(mapUser)
+  },
+  async addMembers(id, siswaIds) {
+    await apiRequest(`/kelas/${id}/anggota`, { method: 'POST', body: { id_siswa: siswaIds.map(Number) } })
+    invalidateCatalog(); return null
+  },
+  async removeMember(id, siswaId) {
+    await apiRequest(`/kelas/${id}/anggota/${Number(siswaId)}`, { method: 'DELETE' })
+    invalidateCatalog(); return null
+  },
 }
 
 // ---------------------------------------------------------------- Mata pelajaran

@@ -5,6 +5,7 @@ import AdminStat, { StatGrid } from '../../components/admin/AdminStat'
 import StatusBadge from '../../components/common/StatusBadge'
 import AsyncBoundary from '../../components/common/AsyncBoundary'
 import FormModal from '../../components/forms/FormModal'
+import ClassMembersModal from '../../components/admin/ClassMembersModal'
 import { useAsync } from '../../hooks/useAsync'
 import { useToast } from '../../contexts/ToastContext'
 import { classService, userService, serviceMode } from '../../services'
@@ -14,7 +15,7 @@ const LEVELS = ['Semua', 'X', 'XI', 'XII']
 const Chip = ({ children }) => <span className="inline-flex rounded-md bg-simba-line px-2 py-0.5 text-[11px] font-bold text-simba-dark">{children}</span>
 const PAGE = 8
 
-function Members({ cls, users }) {
+function Members({ cls, users, version, onManage }) {
   const [ids, setIds] = useState(null)
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
@@ -23,7 +24,7 @@ function Members({ cls, users }) {
     setIds(null); setQ(''); setPage(1)
     classService.get(cls.id).then((c) => alive && setIds(c?.studentIds ?? [])).catch(() => alive && setIds([]))
     return () => { alive = false }
-  }, [cls.id])
+  }, [cls.id, version])
   const byId = useMemo(() => new Map(users.map((u) => [u.id, u])), [users])
   const rows = useMemo(() => (ids ?? []).map((i) => byId.get(i)).filter(Boolean).filter((u) => !q.trim() || `${u.name} ${u.nisn ?? ''} ${u.username}`.toLowerCase().includes(q.trim().toLowerCase())), [ids, byId, q])
   const pages = Math.max(1, Math.ceil(rows.length / PAGE))
@@ -33,7 +34,7 @@ function Members({ cls, users }) {
     <section className="rounded-[20px] bg-white p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><h2 className="font-display text-2xl font-extrabold">Daftar Anggota Rombel: {cls.name}</h2><p className="mt-1 text-xs text-simba-muted">{cls.subjects?.length ? cls.subjects.join(' • ') : 'Belum ada mata pelajaran'}</p></div>
-        <span className="rounded-full bg-simba-line px-3 py-1 text-xs font-bold text-simba-dark">{ids ? ids.length : cls.size ?? 0} Siswa</span>
+        <div className="flex items-center gap-2"><span className="rounded-full bg-simba-line px-3 py-1 text-xs font-bold text-simba-dark">{ids ? ids.length : cls.size ?? 0} Siswa</span><button type="button" onClick={onManage} className="rounded-lg bg-simba-dark px-3 py-1.5 text-xs font-bold text-white hover:opacity-90">Kelola Siswa</button></div>
       </div>
       <div className="mt-5 flex items-center gap-3 rounded-xl bg-simba-tint p-4"><span className="grid size-10 place-items-center rounded-lg bg-white text-simba-dark"><UserRound size={18} /></span><div><p className="text-xs text-simba-muted">Wali Kelas Terdaftar</p><p className="text-sm font-bold">{cls.homeroom}</p></div></div>
       <label className="mt-5 flex items-center gap-2 bg-simba-tint px-3 py-2.5 text-sm text-simba-muted"><Search size={16} /><input aria-label="Cari siswa" value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} placeholder="Cari nama siswa atau NISN" className="w-full bg-transparent outline-none" /></label>
@@ -58,6 +59,8 @@ export default function AdminClassesPage() {
   const { notify } = useToast()
   const state = useAsync(useCallback(() => Promise.all([classService.list(), userService.list()]), []))
   const [form, setForm] = useState(null)
+  const [manage, setManage] = useState(false)
+  const [version, setVersion] = useState(0)
   const [sel, setSel] = useState(null)
   const [tab, setTab] = useState('Semua')
   const [q, setQ] = useState('')
@@ -115,8 +118,9 @@ export default function AdminClassesPage() {
                     {list.length === 0 && <li className="py-6 text-center text-sm text-simba-muted">Rombel tidak ditemukan.</li>}
                   </ul>
                 </section>
-                {current ? <Members cls={current} users={users} /> : null}
+                {current ? <Members cls={current} users={users} version={version} onManage={() => setManage(true)} /> : null}
               </div>
+              {manage && current && <ClassMembersModal classItem={current} onClose={() => setManage(false)} onChanged={() => { setVersion((v) => v + 1); state.reload() }} />}
               {form && <FormModal key={form === 'new' ? 'new' : form.id} open title={form === 'new' ? 'Tambah kelas' : 'Ubah kelas'} fields={fields} initial={form === 'new' ? { size: 30 } : form} onSubmit={save} onClose={() => setForm(null)} />}
             </>
           )

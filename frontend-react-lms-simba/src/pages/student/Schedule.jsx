@@ -17,7 +17,7 @@ const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat']
 export default function Schedule() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const p = profileSeed[user.id]
+  const p = profileSeed[user.id] ?? {}
   const [anchor, setAnchor] = useState(() => new Date())
   const [selected, setSelected] = useState(() => { const g = new Date().getDay(); return g >= 1 && g <= 5 ? g : 1 })
   const [msg, setMsg] = useState(false)
@@ -108,11 +108,11 @@ export default function Schedule() {
                   {rooms.length === 0 ? <p className="text-sm text-simba-muted">Belum ada data ruang.</p> : <ul className="divide-y divide-simba-line text-sm">{rooms.map(([room, course]) => <li key={room} className="flex justify-between py-2"><b className="text-simba-ink">{room}</b><span className="text-simba-muted">{course}</span></li>)}</ul>}
                 </Card>
                 <Card title="Wali Kelas & Konsultasi" icon={MessageSquare}>
-                  <div className="flex items-center gap-3 rounded-xl bg-simba-bg p-3"><span className="grid size-10 place-items-center rounded-full bg-simba-dark font-bold text-white">{p.homeroom[0]}</span><div><Eyebrow>Wali Kelas {p.className}</Eyebrow><b className="text-simba-ink">Ibu {p.homeroom}</b></div></div>
+                  <div className="flex items-center gap-3 rounded-xl bg-simba-bg p-3"><span className="grid size-10 place-items-center rounded-full bg-simba-dark font-bold text-white">{p.homeroom?.[0] ?? "?"}</span><div><Eyebrow>Wali Kelas {p.className ?? "-"}</Eyebrow><b className="text-simba-ink">Ibu {p.homeroom ?? "-"}</b></div></div>
                   <button onClick={() => setMsg(true)} className={`${btnPrimary} mt-3 w-full`}><MessageSquare className="size-4" />Kirim Pesan</button>
                 </Card>
               </div>
-              {msg && <MessageTeacherModal teacher={p.homeroom} onClose={() => setMsg(false)} />}
+              {msg && <MessageTeacherModal teacher={p.homeroom ?? ""} onClose={() => setMsg(false)} />}
             </div>
           )
         }}

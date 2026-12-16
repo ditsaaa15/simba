@@ -16,7 +16,7 @@ const greeting = () => { const h = new Date().getHours(); return h < 11 ? 'Selam
 
 export default function StudentDashboard() {
   const { user } = useAuth()
-  const p = profileSeed[user.id]
+  const p = profileSeed[user.id] ?? {}
   const state = useAsync(useCallback(() => Promise.all([studentSchedule.getToday(user.id), studentAttendance.get(user.id), studentTasks.list(user.id), studentNotices.listAnnouncements(user.id)]), [user.id]))
   const today = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -25,7 +25,7 @@ export default function StudentDashboard() {
       <div>
         <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-simba-muted"><span className="size-2 rounded-full bg-simba-lime" />{today}</p>
         <h1 className="text-3xl font-extrabold text-simba-ink">{greeting()},<br />{user.name}</h1>
-        <p className="mt-1 text-sm text-simba-muted">Kelas {p.className} · NISN {p.nisn}</p>
+        <p className="mt-1 text-sm text-simba-muted">Kelas {p.className ?? "-"} · NISN {p.nisn ?? user.nisn ?? "-"}</p>
       </div>
       <AsyncBoundary state={state}>
         {([today_, att, tasks, notices]) => {

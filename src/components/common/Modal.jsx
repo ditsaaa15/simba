@@ -1,6 +1,6 @@
 import { X } from 'lucide-react'
 
-export function Modal({ open, title, onClose, children }) {
+export function Modal({ open, title, onClose, children, footer }) {
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" onClick={onClose}>
@@ -10,6 +10,7 @@ export function Modal({ open, title, onClose, children }) {
           <button onClick={onClose} aria-label="Tutup"><X className="size-5 text-slate-500" /></button>
         </div>
         {children}
+        {footer && <div className="mt-5 flex justify-end gap-2">{footer}</div>}
       </div>
     </div>
   )
@@ -26,3 +27,5 @@ export function ConfirmationDialog({ open, title, message, confirmLabel = 'Ya, l
     </Modal>
   )
 }
+
+export default Modal

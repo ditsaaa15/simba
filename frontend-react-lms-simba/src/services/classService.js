@@ -44,6 +44,10 @@ const mockClassService = {
     c.status = status
     return view(c)
   }),
+  // Keanggotaan rombel belum disimulasikan; gunakan mode API untuk fitur ini.
+  members: () => Promise.reject(new Error('Kelola siswa rombel belum tersedia di mode simulasi.')),
+  addMembers: () => Promise.reject(new Error('Kelola siswa rombel belum tersedia di mode simulasi.')),
+  removeMember: () => Promise.reject(new Error('Kelola siswa rombel belum tersedia di mode simulasi.')),
 }
 
 // Mode ditentukan VITE_USE_MOCK: mock = data simulasi (demo/vitest), selain itu = API Laravel (services/api).
